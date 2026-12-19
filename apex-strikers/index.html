@@ -242,7 +242,7 @@ const d2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 function banner(t,sub,ms){const b=$('#banner');b.innerHTML=t+(sub?`<small>${sub}</small>`:'');b.style.opacity=1;clearTimeout(b._t);b._t=setTimeout(()=>b.style.opacity=0,ms||1400)}
 function feed(t){const d=document.createElement('div');d.textContent=t;$('#feed').prepend(d);while($('#feed').children.length>4)$('#feed').lastChild.remove();setTimeout(()=>d.remove(),4000)}
 function addFlow(p,n){if(p.flowT>0)return;p.flow=Math.min(100,p.flow+n)}
-const speedOf=p=>{let s=7.2*STYLES[p.style].spd*(p.flowT>0?1.22:1)*(p.slow>0?.6:1);if(p.gk)s=7.4;if(ball.owner===p)s*=.9;return s*(p.isP?1:(.86+.18*p.diff))};
+const speedOf=p=>{let s=7.2*STYLES[p.style].spd*(p.flowT>0?1.22:1)*(p.slow>0?.6:1);if(p.gk)s=7.4;if(ball.owner===p)s*=.9;return s*(p.isP?1.12:(.8+.15*p.diff))};
 
 /* ================= actions ================= */
 function release(p){if(ball.owner===p){ball.owner=null}ball.noPick=p;ball.cd=.25}
@@ -255,9 +255,9 @@ function passTo(p,t,speedMul){if(!t)return;release(p);const lead=t.vel.clone().m
  ball.p.set(p.pos.x+dv.x*.8,BR,p.pos.z+dv.z*.8);ball.v.copy(dv).multiplyScalar(spd);ball.v.y=vy;ball.curve=0;ball.last=p;ball.passer=p;ball.passTo=t;ball.shot=0;ball.gkMul=1;p.kick=.25;SFX.pass()}
 function segDist(a,b,c){const abx=b.x-a.x,abz=b.z-a.z,l=abx*abx+abz*abz||1;let t=((c.x-a.x)*abx+(c.z-a.z)*abz)/l;t=clamp(t,0,1);return Math.hypot(a.x+abx*t-c.x,a.z+abz*t-c.z)}
 function bestPass(p,dir,preferP){let best=null,bs=-1e9;for(const t of PL){if(t===p||t.team!==p.team||t.stun>0)continue;const v=t.pos.clone().sub(p.pos);v.y=0;const dist=v.length();if(dist<2)continue;v.normalize();let s=(dir?v.dot(dir)*3:0)-dist*.03+(t.gk?-2.5:0)+((goalX(p.team)-t.pos.x)*(p.team?-1:1))*.04;
-  const press=PL.filter(o=>o.team!==p.team&&d2(o.pos,t.pos)<3).length;s-=press*.8;if(preferP&&t.isP)s+=1.2;if(s>bs){bs=s;best=t}}return best}
-function tackle(p){if(p.tack>0||p.stun>0)return;p.tack=1.4;p.tackT=.32;SFX.tackle();if(ball.owner&&ball.owner.team!==p.team&&d2(ball.owner.pos,p.pos)<5){const v=ball.owner.pos.clone().sub(p.pos);v.y=0;p.yaw=Math.atan2(v.x,v.z)}}
-function steal(p,from,full){if(from.dodge>0){feed(`${from.isP?'You':from.name} dodged the tackle!`);return}from.stun=full?.6:.85;if(Math.random()<(full?1:.7)){ball.owner=p;ball.last=p;ball.passTo=null}else{ball.owner=null;ball.v.copy(fwd(p)).multiplyScalar(6);ball.v.y=2;ball.cd=.15}addFlow(p,15);if(p.isP){S.steals++;feed('🛡️ Nice steal!')}else if(from.isP)feed(`${p.name} stole the ball from you!`)}
+  const press=PL.filter(o=>o.team!==p.team&&d2(o.pos,t.pos)<3).length;s-=press*.8;if(preferP&&t.isP)s+=2.4;if(s>bs){bs=s;best=t}}return best}
+function tackle(p){if(p.tack>0||p.stun>0)return;p.tack=p.isP?1:2.4;p.tackT=p.isP?.36:.3;SFX.tackle();if(ball.owner&&ball.owner.team!==p.team&&d2(ball.owner.pos,p.pos)<5){const v=ball.owner.pos.clone().sub(p.pos);v.y=0;p.yaw=Math.atan2(v.x,v.z)}}
+function steal(p,from,full){if(from.isP&&!full&&clock-(from.gotAt||0)<.9)return;if(from.dodge>0){feed(`${from.isP?'You':from.name} dodged the tackle!`);return}from.stun=from.isP?.4:(full?.6:.85);if(Math.random()<(full||p.isP?1:from.isP?.4:.7)){ball.owner=p;if(p.isP)p.gotAt=clock;ball.last=p;ball.passTo=null}else{ball.owner=null;ball.v.copy(fwd(p)).multiplyScalar(6);ball.v.y=2;ball.cd=.15}addFlow(p,15);if(p.isP){S.steals++;feed('🛡️ Nice steal!')}else if(from.isP)feed(`${p.name} stole the ball from you!`)}
 function useAbility(p,slot){const k=slot==='z'?'cdZ':'cdX';if(p[k]>0||p.stun>0)return;const st=p.style,have=ball.owner===p,dir=p.isP?camFwd():fwd(p);let ok=true;
  if(st==='sprinter'){if(slot==='z'){p.dash=.45;p.dashV=dir.clone().multiplyScalar(18)}else p.dodge=1.5}
  else if(st==='cannon'){if(slot==='z'){if(!have)ok=false;else shoot(p,40,p.isP?aimAssist(p,dir):aimAtGoal(p,1),{vy:3.2})}else{p.dash=.4;p.dashV=dir.clone().multiplyScalar(15);p.charging=.4}}
@@ -270,12 +270,12 @@ function useAbility(p,slot){const k=slot==='z'?'cdZ':'cdX';if(p[k]>0||p.stun>0)r
 function awaken(p){if(p.flow<100||p.flowT>0)return;p.flowT=12;p.flow=0;p.cdZ=0;p.cdX=0;SFX.flow();if(p.isP){banner('FLOW',STYLES[p.style].flow+' awakened',1500)}else feed(`⚡ ${p.name} entered FLOW!`)}
 const FX=[];function burst(pos,col){const n=24,g=new THREE.BufferGeometry(),a=new Float32Array(n*3),v=[];for(let i=0;i<n;i++){a[i*3]=pos.x;a[i*3+1]=pos.y+1;a[i*3+2]=pos.z;v.push(rand(-5,5),rand(0,6),rand(-5,5))}g.setAttribute('position',new THREE.BufferAttribute(a,3));const pt=new THREE.Points(g,new THREE.PointsMaterial({color:col,size:.25,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(pt);FX.push({o:pt,v,t:.7})}
 function camFwd(){return new V(-Math.sin(yaw),0,-Math.cos(yaw))}
-function aimAssist(p,dir){const g=aimAtGoal(p,0),gn=g.clone().normalize();const ang=Math.acos(clamp(gn.dot(dir.clone().normalize()),-1,1));if(ang<.75)return gn.multiplyScalar(.85).add(dir.clone().normalize().multiplyScalar(.15));return dir}
+function aimAssist(p,dir){const g=aimAtGoal(p,0),gn=g.clone().normalize();const ang=Math.acos(clamp(gn.dot(dir.clone().normalize()),-1,1));if(ang<1.1)return gn.multiplyScalar(.85).add(dir.clone().normalize().multiplyScalar(.15));return dir}
 
 /* ================= match ================= */
-function startMatch(ranked){ac();clearMatch();const rk=rankOf(S.rp),diff=ranked?clamp(.25+rk*.11,.25,.95):.45;
+function startMatch(ranked){ac();clearMatch();const rk=rankOf(S.rp),diff=ranked?clamp(.18+rk*.11,.18,.9):.35;
  const opp=pick(TEAMN),names=NAMES.slice().sort(()=>Math.random()-.5),sk=Object.keys(STYLES);
- P=newPlayer(0,0,false,'You',S.style,true);PL=[P,newPlayer(0,1,false,names[0],pick(sk),false,diff+.05),newPlayer(0,2,false,names[1],pick(sk),false,diff+.05),newPlayer(0,3,true,names[2],'sprinter',false,diff),
+ P=newPlayer(0,0,false,'You',S.style,true);PL=[P,newPlayer(0,1,false,names[0],pick(sk),false,diff+.15),newPlayer(0,2,false,names[1],pick(sk),false,diff+.15),newPlayer(0,3,true,names[2],'sprinter',false,Math.min(.95,diff+.3)),
   newPlayer(1,0,false,names[3],pick(sk),false,diff),newPlayer(1,1,false,names[4],pick(sk),false,diff),newPlayer(1,2,false,names[5],pick(sk),false,diff),newPlayer(1,3,true,names[6],'sprinter',false,diff)];
  match={ranked,diff,a:0,b:0,t:180,state:'kick',st:2,kickTeam:Math.random()<.5?0:1,opp,golden:false,goalsP:0,assistsP:0,slow:0};
  $('#nB').textContent=opp.toUpperCase();$('#nA').textContent='YOUR TEAM';
@@ -301,10 +301,10 @@ function toLobby(){clearMatch();mode='lobby';$('#hud').classList.add('hide');$('
 /* ================= simulation ================= */
 let shake=0,snap=1;
 function movePlayer(p,dt,wx,wz,sprint){if(p.stun>0){p.stun-=dt;p.vel.multiplyScalar(Math.max(0,1-6*dt))}else{
- let spd=speedOf(p);if(sprint&&p.st>0&&(wx||wz)){spd*=1.32;p.st=Math.max(0,p.st-dt*.28)}else p.st=Math.min(1,p.st+dt*.18);
+ let spd=speedOf(p);if(sprint&&p.st>0&&(wx||wz)){spd*=1.32;p.st=Math.max(0,p.st-dt*(p.isP?.17:.28))}else p.st=Math.min(1,p.st+dt*.18);
  const k=Math.min(1,dt*10);p.vel.x+=(wx*spd-p.vel.x)*k;p.vel.z+=(wz*spd-p.vel.z)*k}
  if(p.dash>0){p.dash-=dt;p.vel.x=p.dashV.x;p.vel.z=p.dashV.z}
- if(p.tackT>0){p.tackT-=dt;const f=fwd(p);p.vel.x=f.x*13;p.vel.z=f.z*13;const o=ball.owner;if(o&&o.team!==p.team&&d2(o.pos,p.pos)<1.25){steal(p,o,false);p.tackT=0}else if(!o&&d2(ball.p,p.pos)<1.2&&ball.p.y<1){ball.owner=p;ball.last=p;p.tackT=0}if(p.tackT<=0&&ball.owner!==p)p.stun=Math.max(p.stun,.35)}
+ if(p.tackT>0){p.tackT-=dt;const f=fwd(p);const ts=p.isP?15:12;p.vel.x=f.x*ts;p.vel.z=f.z*ts;const o=ball.owner;if(o&&o.team!==p.team&&d2(o.pos,p.pos)<(p.isP?1.7:1.2)){steal(p,o,false);p.tackT=0}else if(!o&&d2(ball.p,p.pos)<1.2&&ball.p.y<1){ball.owner=p;ball.last=p;p.tackT=0}if(p.tackT<=0&&ball.owner!==p)p.stun=Math.max(p.stun,.35)}
  if(p.charging>0){p.charging-=dt;for(const o of PL)if(o.team!==p.team&&o.stun<=0&&d2(o.pos,p.pos)<1.3){o.stun=1;if(ball.owner===o){ball.owner=p;ball.last=p}SFX.tackle()}}
  p.pos.x+=p.vel.x*dt;p.pos.z+=p.vel.z*dt;p.vy-=26*dt;p.y=Math.max(0,p.y+p.vy*dt);if(p.y<=0)p.vy=0;
  const lim=p.gk?FL+.3:FL-.3;p.pos.x=clamp(p.pos.x,-lim,lim);p.pos.z=clamp(p.pos.z,-FW+.4,FW-.4);
@@ -328,7 +328,7 @@ function ballStep(dt){if(ball.cd>0)ball.cd-=dt;else ball.noPick=null;
   if(p.gk)continue;
   if(by>1.5&&by<2.4&&dh<.85&&p.y>.15){const a=p.isP?aimAssist(p,camFwd()):aimAtGoal(p,1.5);ball.last=p;ball.v.copy(a.normalize().multiplyScalar(19));ball.v.y=-1;ball.noPick=p;ball.cd=.25;ball.passTo=null;ball.shot=1;ball.gkMul=1;ball.sid=(ball.sid||0)+1;SFX.kick(.5);feed(`${p.isP?'You':p.name}: header!`);return}
   if(dh<1&&by<1.3){const fast=hs>21&&ball.passTo!==p;if(fast&&Math.random()<.55){ball.v.x*=-.35;ball.v.z*=-.35;ball.v.y=3;ball.noPick=p;ball.cd=.2;feed(`🧱 ${p.isP?'You':p.name} blocked it!`);return}
-   const passer=ball.last;ball.owner=p;if(passer&&passer!==p&&passer.team===p.team&&ball.passer===passer)addFlow(passer,8);if(passer&&passer.team!==p.team&&ball.passer!==p)ball.passer=null;ball.last=p;ball.v.set(0,0,0);ball.shot=0;
+   const passer=ball.last;ball.owner=p;if(p.isP)p.gotAt=clock;if(passer&&passer!==p&&passer.team===p.team&&ball.passer===passer)addFlow(passer,8);if(passer&&passer.team!==p.team&&ball.passer!==p)ball.passer=null;ball.last=p;ball.v.set(0,0,0);ball.shot=0;
    if(ball.oneTouch===p&&!p.isP){ball.oneTouch=null;const dg=Math.abs(goalX(p.team)-p.pos.x);if(dg<24){shoot(p,30+p.diff*6,aimAtGoal(p,1.2));feed(`${p.name}: first-time finish!`)}}ball.oneTouch=null;ball.passTo=null;return}}}
 function gkStep(g,dt){const gx=ownGoalX(g.team),s=Math.sign(gx),reach=(1.3+.7*g.diff)*ball.gkMul;
  if(ball.owner===g){g.hold+=dt;g.vel.set(0,0,0);if(g.hold>1.1){g.hold=0;const t=bestPass(g,null,true);if(t)passTo(g,t,1.1);else shoot(g,22,new V(-s,0,rand(-.5,.5)),{vy:6})}return}
@@ -345,17 +345,17 @@ function botStep(b,dt){const ai=b.ai,o=ball.owner,team=PL.filter(t=>t.team===b.t
  const closest=(target,set)=>set.reduce((a,c)=>d2(c.pos,target)<d2(a.pos,target)?c:a);
  if(o===b){tx=gxA;tz=clamp(b.pos.z*.6,-4,4);const opps=PL.filter(t=>t.team!==b.team);const no=closest(b.pos,opps),nd=d2(no.pos,b.pos);if(nd<5){const side=Math.sign(b.pos.z-no.pos.z)||1;tz=b.pos.z+side*7}run=nd<6;
   ai.dec-=dt;if(ai.dec<=0){ai.dec=rand(.2,.45);const dg=Math.hypot(gxA-b.pos.x,b.pos.z);
-   if(dg<9||(dg<18&&Math.random()<.35+.25*b.diff))act='shoot';else if(nd<2.4&&Math.random()<.55)act='pass';else if(Math.random()<.1)act='pass';
+   if(dg<8||(dg<15&&Math.random()<.22+.2*b.diff))act='shoot';else if(nd<2.4&&Math.random()<.55)act='pass';else if(Math.random()<.1)act='pass';
    if(act==='shoot'&&b.cdZ<=0&&['cannon','monarch'].includes(b.style)&&Math.random()<.5)act='z';if(nd<2.2&&b.cdZ<=0&&['phantom','sprinter'].includes(b.style)&&Math.random()<.4)act=b.style==='phantom'?'x':'z';if(b.style==='playmaker'&&b.cdZ<=0&&dg<28&&Math.random()<.2)act='z'}}
  else if(o&&o.team===b.team){[tx,tz]=formSpot(b,true);run=d2(b.pos,{x:tx,z:tz})>5}
- else if(o){const presser=closest(o.pos,team.filter(t=>!t.isP||true));if(presser===b||(d2(b.pos,o.pos)<4&&Math.random()<.3)){tx=o.pos.x+o.vel.x*.25;tz=o.pos.z+o.vel.z*.25;run=true;if(d2(b.pos,o.pos)<1.9&&b.tack<=0&&Math.random()<dt*(1.2+b.diff*3.5))act='tackle';if(b.style==='monarch'&&b.cdX<=0&&d2(b.pos,o.pos)<4.5&&Math.random()<dt*b.diff)act='x'}else[tx,tz]=formSpot(b,false)}
+ else if(o){const presser=closest(o.pos,team.filter(t=>!t.isP||true));if(presser===b||(d2(b.pos,o.pos)<4&&Math.random()<.3)){tx=o.pos.x+o.vel.x*.25;tz=o.pos.z+o.vel.z*.25;run=true;if(d2(b.pos,o.pos)<1.9&&b.tack<=0&&Math.random()<dt*(.5+b.diff*1.6))act='tackle';if(b.style==='monarch'&&b.cdX<=0&&d2(b.pos,o.pos)<4.5&&Math.random()<dt*b.diff)act='x'}else[tx,tz]=formSpot(b,false)}
  else{const lp=ball.p.clone().addScaledVector(ball.v,.3);const chaser=closest(lp,team);if(chaser===b||ball.passTo===b||d2(b.pos,lp)<4){tx=lp.x;tz=lp.z;run=true}else[tx,tz]=formSpot(b,ball.last&&ball.last.team===b.team)}
  if(ball.passTo===b&&!o){tx=ball.p.x+ball.v.x*.2;tz=ball.p.z+ball.v.z*.2;run=true}
  if(b.flow>=100&&b.flowT<=0&&Math.random()<dt*.3)awaken(b);
  let dx=tx-b.pos.x,dz=tz-b.pos.z;const dl=Math.hypot(dx,dz);let wx=0,wz=0;if(dl>.4){wx=dx/dl;wz=dz/dl;if(dl<2.5){wx*=dl/2.5;wz*=dl/2.5}}
  if(o===b&&b.pos.y===0){}
  movePlayer(b,dt,wx,wz,run&&b.st>.2);
- if(act==='shoot')shoot(b,24+b.diff*12+rand(0,6),aimAtGoal(b,2.2-b.diff*1.6));else if(act==='pass'){const t=bestPass(b,fwd(b),Math.random()<.45);if(t)passTo(b,t)}else if(act==='tackle')tackle(b);else if(act==='z')useAbility(b,'z');else if(act==='x')useAbility(b,'x')}
+ if(act==='shoot')shoot(b,22+b.diff*10+rand(0,5),aimAtGoal(b,3-b.diff*2));else if(act==='pass'){const t=bestPass(b,fwd(b),Math.random()<.7);if(t)passTo(b,t)}else if(act==='tackle')tackle(b);else if(act==='z')useAbility(b,'z');else if(act==='x')useAbility(b,'x')}
 function playerStep(dt){const p=P;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA)s--;if(keys.KeyD)s++;f-=joy.y;s+=joy.x;const m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
  if(keys.ArrowLeft){yaw+=dt*2.4;lastLook=clock}if(keys.ArrowRight){yaw-=dt*2.4;lastLook=clock}
  const wx=-Math.sin(yaw)*f+Math.cos(yaw)*s,wz=-Math.cos(yaw)*f-Math.sin(yaw)*s;
@@ -364,7 +364,7 @@ function playerStep(dt){const p=P;let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(
  if(Q.pass){if(ball.owner===p){const t=bestPass(p,(m>.2?new V(wx,0,wz):camFwd()).normalize(),false);if(t)passTo(p,t)}else{const holder=ball.owner;if(holder&&holder.team===0&&!holder.isP){passTo(holder,p);feed(`${holder.name} passes to you`)}}}
  if(Q.tackle)tackle(p);if(Q.z)useAbility(p,'z');if(Q.x)useAbility(p,'x');if(Q.g)awaken(p);
  for(const k in Q)Q[k]=0;
- if(ball.owner===p&&shootHeld){p.charge=Math.min(1,p.charge+dt*1.1)}else if(p.charge>0){if(ball.owner===p){const dir=m>.2?new V(wx,0,wz):camFwd();shoot(p,17+p.charge*21,aimAssist(p,dir.normalize()),{vy:1.6+p.charge*3.6})}p.charge=0}
+ if(ball.owner===p&&shootHeld){p.charge=Math.min(1,p.charge+dt*1.1)}else if(p.charge>0){if(ball.owner===p){const dir=m>.2?new V(wx,0,wz):camFwd();shoot(p,20+p.charge*22,aimAssist(p,dir.normalize()),{vy:1.6+p.charge*3.4,gkMul:.85})}p.charge=0}
  if(ball.owner!==p)p.charge=0}
 function step(dt){if(match.state==='kick'){match.st-=dt;for(const p of PL){p.vel.set(0,0,0)}if(match.st<=0){match.state='play';SFX.whistle()}return}
  if(match.state==='goal'){match.st-=dt;ballStep(dt);for(const p of PL){movePlayer(p,dt,0,0,false)}if(match.st<=0){if(match.end||(match.t<=0)){endMatch();return}kickoff()}return}
