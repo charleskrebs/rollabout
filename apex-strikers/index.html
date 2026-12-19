@@ -67,7 +67,7 @@ h2{font-family:'Bebas Neue';font-weight:400;font-size:40px;margin:0 0 6px;letter
 </div></div>
 
 <style>
-#hud{position:fixed;inset:0;z-index:3;pointer-events:none}
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none}
 #hud>*{position:absolute}
 #sb{top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:stretch;border-radius:14px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4)}
 #sb div{padding:4px 14px;display:flex;align-items:center;font-family:'Bebas Neue';font-size:30px;letter-spacing:1px}
@@ -115,7 +115,7 @@ h2{font-family:'Bebas Neue';font-weight:400;font-size:40px;margin:0 0 6px;letter
 .tb2{position:absolute;pointer-events:auto;border-radius:50%;width:70px;height:70px;padding:0;background:rgba(6,18,43,.85);border:2px solid rgba(56,225,255,.6);font-size:13px}
 #tShoot{right:20px;bottom:120px;width:92px;height:92px;background:var(--red);font-size:16px}
 #tPass{right:122px;bottom:110px}#tTack{right:122px;bottom:190px}#tJump{right:30px;bottom:222px}#tSprint{left:160px;bottom:140px}
-@media (pointer:coarse){#abBox{bottom:auto;top:120px;flex-direction:column}#charge{bottom:250px}#botL{bottom:auto;top:64px;left:auto;right:170px;width:160px}#feed{top:110px}}
+@media (pointer:coarse){#abBox{right:12px;bottom:12px;gap:6px}.ab{width:62px;height:62px;font-size:10px;padding:4px;border-radius:14px}.ab b{font-size:18px}#charge{bottom:200px}#botL{bottom:auto;top:8px;left:10px;width:min(170px,26vw)}#botL .lab{margin-top:2px}#feed{top:66px}#feed div{font-size:12px}#joy{bottom:36px}#tSprint{bottom:56px}}
 </style>
 <div id="touch" class="hide"><div id="look"></div><div id="joy"><div id="knob"></div></div><button class="tb2" id="tShoot">SHOOT</button><button class="tb2" id="tPass">PASS</button><button class="tb2" id="tTack">TACKLE</button><button class="tb2" id="tJump">JUMP</button><button class="tb2" id="tSprint">SPRINT</button></div>
 
@@ -310,15 +310,15 @@ function movePlayer(p,dt,wx,wz,sprint){if(p.stun>0){p.stun-=dt;p.vel.multiplySca
  const lim=p.gk?FL+.3:FL-.3;p.pos.x=clamp(p.pos.x,-lim,lim);p.pos.z=clamp(p.pos.z,-FW+.4,FW-.4);
  const hs=Math.hypot(p.vel.x,p.vel.z);if(hs>.4&&p.tackT<=0)p.yaw+=angD(p.yaw,Math.atan2(p.vel.x,p.vel.z))*Math.min(1,dt*12);
  for(const k of['cdZ','cdX','tack','slow','dodge','kick'])p[k]=Math.max(0,p[k]-dt*(k.startsWith('cd')&&p.flowT>0?2:1));if(p.flowT>0)p.flowT-=dt;else if(!p.isP)p.flow=Math.min(100,p.flow+dt*1.2);else p.flow=Math.min(100,p.flow+dt*.8)}
-function separate(){for(let i=0;i<PL.length;i++)for(let j=i+1;j<PL.length;j++){const a=PL[i],b=PL[j],dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz);if(d<.9&&d>1e-4){const o=(.9-d)/2;a.pos.x-=dx/d*o;a.pos.z-=dz/d*o;b.pos.x+=dx/d*o;b.pos.z+=dz/d*o}}}
+function separate(){for(let i=0;i<PL.length;i++)for(let j=i+1;j<PL.length;j++){const a=PL[i],b=PL[j],dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz);if(d<.9&&d>1e-4){const o=(.9-d)/2;a.pos.x-=dx/d*o;a.pos.z-=dz/d*o;b.pos.x+=dx/d*o;b.pos.z+=dz/d*o}}for(const p of PL){const lim=p.gk?FL+.3:FL-.3;p.pos.x=clamp(p.pos.x,-lim,lim);p.pos.z=clamp(p.pos.z,-FW+.4,FW-.4)}}
 function ballStep(dt){if(ball.cd>0)ball.cd-=dt;else ball.noPick=null;
- const o=ball.owner;if(o){const f=fwd(o),wob=Math.sin(clock*12)*.08;ball.p.set(o.pos.x+f.x*(.75+wob),BR+o.y,o.pos.z+f.z*(.75+wob));ball.v.copy(o.vel);ballM.rotation.x+=Math.hypot(o.vel.x,o.vel.z)*dt/BR;return}
+ const o=ball.owner;if(o){const f=fwd(o),wob=Math.sin(clock*12)*.08;ball.p.set(o.pos.x+f.x*(.75+wob),BR+o.y,clamp(o.pos.z+f.z*(.75+wob),-FW+BR,FW-BR));ball.v.copy(o.vel);ballM.rotation.x+=Math.hypot(o.vel.x,o.vel.z)*dt/BR;return}
  ball.v.y-=20*dt;if(ball.curve){const side=new V(-ball.v.z,0,ball.v.x).normalize();ball.v.addScaledVector(side,ball.curve*dt);ball.curve*=Math.pow(.25,dt)}
  ball.p.addScaledVector(ball.v,dt);
  if(ball.p.y<BR){ball.p.y=BR;if(ball.v.y<-2.5)ball.v.y*=-.55;else ball.v.y=0;ball.v.x*=Math.pow(.42,dt);ball.v.z*=Math.pow(.42,dt)}
  if(Math.abs(ball.p.z)>FW-BR){ball.p.z=Math.sign(ball.p.z)*(FW-BR);ball.v.z*=-.7;SFX.kick(.1)}
  const ax=Math.abs(ball.p.x),inMouth=Math.abs(ball.p.z)<GW-BR&&ball.p.y<GH-BR;
- if(ax>FL-BR&&!inMouth&&ax<FL+.5){if(Math.abs(Math.abs(ball.p.z)-GW)<.5&&ball.p.y<GH){SFX.post();feed('💥 Off the post!')}ball.p.x=Math.sign(ball.p.x)*(FL-BR);ball.v.x*=-.65}
+ if(ax>FL-BR&&!inMouth&&ax<FL+.5){if(Math.abs(Math.abs(ball.p.z)-GW)<.5&&ball.p.y<GH){SFX.post();if(clock-(ball.postT||-9)>1.5)feed('💥 Off the post!');ball.postT=clock}ball.p.x=Math.sign(ball.p.x)*(FL-BR);ball.v.x*=-.65}
  if(ax>FL+BR&&match.state==='play'){goal(ball.p.x>0?0:1)}
  if(ax>FL+GD-BR){ball.p.x=Math.sign(ball.p.x)*(FL+GD-BR);ball.v.x*=-.15;ball.v.z*=.3}if(ax>FL&&Math.abs(ball.p.z)>GW-BR){ball.p.z=Math.sign(ball.p.z)*(GW-BR);ball.v.z*=-.3}if(ax>FL&&ball.p.y>GH-BR){ball.p.y=GH-BR;ball.v.y*=-.3}
  const hs=Math.hypot(ball.v.x,ball.v.z);ballM.rotation.x+=ball.v.z*dt/BR;ballM.rotation.z-=ball.v.x*dt/BR;if(hs<8)ball.shot=0;
