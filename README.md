@@ -34,3 +34,8 @@ An original Christmas factory game in the `toy-factory` folder: build conveyor b
 An original first-person Christmas duel game in the `snowdown` folder: Ranked 1v1 and 2v2 snowball fights against bots across three arenas, with 10 weapons, ranks, levels and present crates full of weapon skins.
 
 **Play:** open `snowdown/index.html` in a browser, or visit `/rollabout/snowdown/` on the GitHub Pages site if it's enabled.
+
+## Tinsel Tower (Christmas survival)
+An original spooky-cute Christmas floor-crawler in the `tinsel-tower` folder: pick a toy toon, wind music boxes with skill checks while Frostbitten toys hunt you, ride the elevator deeper, shop between floors, research monsters and unlock new toons.
+
+**Play:** open `tinsel-tower/index.html` in a browser, or visit `/rollabout/tinsel-tower/` on the GitHub Pages site if it's enabled.
