@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Weekly Game Plan</title>
+<meta name="claude:search" content="A weekly game-making plan with one focused Claude task per day, a checkbox for each day and tips for making usage last all week. Covers finishing a Christmas Roblox game, prototyping a new co-op lighthouse survival game, playtesting with a friend and a rest day. Like a simple habit tracker or weekly planner for game projects.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#14121c);--ink:light-dark(#2a1f16,#f3ece2);--card:light-dark(#ffffff,#211d2c);--line:light-dark(#ecdcc4,#3a3348);--acc:#e8463c;--done:#2f9a5a;--mut:light-dark(#7a6a58,#b7aac0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--acc);color:#fff;padding:28px 16px 22px}
+.w{max-width:900px;margin:0 auto;padding:0 16px}
+h1{font-size:clamp(34px,6vw,50px);line-height:1.05;margin:0}
+header p{margin:8px 0 0;font-size:18px;max-width:60ch}
+.prog{display:flex;align-items:center;gap:12px;margin-top:14px;font-weight:700}
+.prog .bar{flex:1;max-width:340px;height:14px;border-radius:99px;background:rgba(255,255,255,.3);overflow:hidden}
+.prog .bar i{display:block;height:100%;width:0;background:#fff;transition:width .3s}
+</style>
+<header><div class="w"><h1>My weekly game plan</h1><p>One focused task a day. Tick it off when it's done.</p><div class="prog"><div class="bar"><i id="pb"></i></div><span id="pt">0 of 7 days done</span></div></div></header>
+
+<style>
+main{padding:22px 0}
+.days{display:grid;gap:10px}
+.day{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;align-items:start}
+.day.today{border-color:var(--acc)}
+.day.done{opacity:.6}
+.day.done h3{text-decoration:line-through}
+.day input{width:30px;height:30px;margin:2px 0 0;accent-color:var(--done);grid-row:span 3;cursor:pointer}
+.day h3{margin:0;font-size:20px;line-height:1.2}
+.day h3 small{color:var(--acc);font-size:14px;margin-left:6px}
+.day p{margin:0;color:var(--mut)}
+.say{background:light-dark(#fff2dd,#2a2438);border-radius:10px;padding:6px 10px;font-size:15px;color:var(--ink)!important}
+h2{font-size:28px;margin:26px 0 10px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:10px}
+.tip{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 14px}
+.tip b{display:block;font-size:18px;margin-bottom:2px}
+.tip p{margin:0;color:var(--mut)}
+.tip.big{border-color:var(--acc)}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;min-height:44px;padding:8px 16px;background:var(--line);color:var(--ink);cursor:pointer;margin-top:16px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+</style>
+<main class="w">
+  <div class="days" id="days"></div>
+  <h2>Make your usage last</h2>
+  <div class="tips">
+    <div class="tip big"><b>Start a new chat for each game</b><p>Really long chats (like the one we're in) make every message cost more, because I re-read everything each time. A fresh chat per project is the biggest saver.</p></div>
+    <div class="tip"><b>Ask for everything at once</b><p>Put all your changes in one message ("make bots slower, add a shop, fix the roof") instead of three separate ones.</p></div>
+    <div class="tip"><b>Fix, don't remake</b><p>Say "change X in my game" instead of "make it again". Small edits use way less than rebuilding.</p></div>
+    <div class="tip"><b>One big build a day</b><p>New games are the most expensive thing. Do one per day, and use the other messages for small tweaks.</p></div>
+    <div class="tip"><b>Playtest before asking</b><p>Play for 10 minutes and write down everything that feels off, then send it all in one message.</p></div>
+    <div class="tip"><b>Keep a handoff note</b><p>Like your Last Stop handoff file. Paste it into a new chat so I'm caught up instantly.</p></div>
+  </div>
+  <button id="reset">Start a new week</button>
+</main>
+<script>
+{
+const D=[
+ ['Monday','Finish Present Rush','Publish it in Studio, then one chat: polish anything you noticed.','"Here\'s my Present Rush list: …"'],
+ ['Tuesday','Start Lighthouse Nights','New chat. Build the island, lighthouse and the lamp you keep lit.','"Make the Lighthouse Nights map and lamp"'],
+ ['Wednesday','Lighthouse Nights core loop','Fuel, repairs, ships to guide, and the night timer.','"Add the night loop: fuel, repairs, ships"'],
+ ['Thursday','Add the sea creatures','The things that crawl out of the fog and how you fight them off.','"Add the fog creatures and the flare gun"'],
+ ['Friday','Playtest with Kevin','Play together, write one list of fixes, send it in one message.','"Here\'s everything we found: …"'],
+ ['Saturday','One web game update','Pick one web game and do one batch of upgrades.','"Apex Strikers: add these 4 things …"'],
+ ['Sunday','Rest day','No building. Play your games, 3D print something, think of ideas.','Nothing to send. Save it for Monday!']];
+const K='weekplan_v1';let st={};try{st=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+const today=(new Date().getDay()+6)%7;
+function render(){document.getElementById('days').innerHTML=D.map((d,i)=>`<label class="day ${st[i]?'done':''} ${i===today?'today':''}"><input type="checkbox" data-i="${i}" ${st[i]?'checked':''}><h3>${d[0]}: ${d[1]}${i===today?'<small>today</small>':''}</h3><p>${d[2]}</p><p class="say">Try: ${d[3]}</p></label>`).join('');
+ const n=Object.values(st).filter(Boolean).length;document.getElementById('pb').style.width=n/7*100+'%';document.getElementById('pt').textContent=`${n} of 7 days done`}
+document.getElementById('days').addEventListener('change',e=>{const i=e.target.dataset.i;st[i]=e.target.checked;try{localStorage.setItem(K,JSON.stringify(st))}catch(_){}render()});
+document.getElementById('reset').addEventListener('click',()=>{st={};try{localStorage.setItem(K,'{}')}catch(_){}render()});
+render();
+}
+</script>
+</body></html>
