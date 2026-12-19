@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Fruit Forager</title>
+<meta name="claude:search" content="Fruit Forager is a cozy 3D island foraging browser game. Walk through an orchard, berry woods, coconut coast, cactus canyon and frosty peaks, shake trees and pick bushes to gather 18 kinds of fruit including rare shiny fruit and glowing night-only moonfruit. Sell at the village market, fill villager orders, buy upgrades and a hummingbird helper, and complete the fruit journal, like a relaxing gathering and collecting adventure.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--leaf:#2f8a3a;--leaf2:#1f6b2c;--sun:#ffc93d;--berry:#e8344a;--cream:#fff8e8;--ink:#2a3320}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fd4f5;color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 18px;color:inherit;background:none}
+button:focus-visible{outline:3px solid var(--berry);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" style="position:fixed;inset:0;width:100%;height:100%;display:block"></canvas>
+
+<style>
+#title{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:center;padding:24px clamp(18px,6vw,80px);background:linear-gradient(90deg,rgba(31,107,44,.92),rgba(31,107,44,.55) 45%,rgba(31,107,44,0) 72%);color:#fff}
+#title h1{font-size:clamp(56px,10vw,104px);line-height:.92;margin:0;font-weight:700;text-shadow:0 5px 0 #145020,0 12px 30px rgba(0,0,0,.25)}
+#title h1 span{color:var(--sun)}
+#title p{font-size:19px;max-width:30ch;margin:12px 0 20px;color:#e6f7dc}
+#title .play{background:var(--berry);color:#fff;font-size:28px;padding:12px 40px;box-shadow:0 5px 0 #9a1426;width:max-content}
+#title .play:disabled{opacity:.7}
+#title small{margin-top:14px;color:#d6f0cc;max-width:40ch}
+@media (max-width:640px){#title{justify-content:flex-end;background:linear-gradient(0deg,rgba(31,107,44,.95),rgba(31,107,44,.7) 60%,rgba(31,107,44,0))}}
+</style>
+<div id="title"><h1>Fruit<br><span>Forager</span></h1><p>Shake trees, pick berries and explore a sunny island full of fruit.</p><button class="play" id="bPlay" disabled>Loading…</button><small>WASD to walk · drag to look · E to shake, pick and talk · Space to jump</small></div>
+
+<style>
+#hud{position:fixed;inset:0;z-index:3;pointer-events:none}
+#hud>*{position:absolute}
+.pill{background:rgba(255,248,232,.94);border-radius:999px;padding:6px 14px;font-weight:700;box-shadow:0 4px 12px rgba(0,0,0,.15);display:inline-flex;gap:8px;align-items:center}
+#hTL{top:12px;left:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#bag{width:200px}
+#bag .bar{height:12px;border-radius:99px;background:#e6dcc4;overflow:hidden;flex:1}
+#bag .bar i{display:block;height:100%;background:var(--leaf);transition:width .2s}
+#bag.full .bar i{background:var(--berry)}
+#mini{top:12px;right:12px;width:132px;height:132px;border-radius:50%;border:4px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#biome{top:14px;left:50%;transform:translateX(-50%);font-size:clamp(30px,6vw,46px);font-weight:700;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.25),0 6px 18px rgba(0,0,0,.3);opacity:0;transition:opacity .6s;white-space:nowrap}
+#biome.on{opacity:1}
+#toasts{top:78px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;width:min(92vw,440px)}
+.toast{background:var(--cream);border-radius:14px;padding:6px 14px;font-weight:600;box-shadow:0 6px 16px rgba(0,0,0,.2);transition:opacity .4s;text-align:center}
+.toast.gold{background:var(--sun)}.toast.out{opacity:0}
+#hint{bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:8px 16px;font-weight:600;white-space:nowrap}
+#hint b{color:var(--sun)}
+#hBR{right:14px;bottom:14px;display:flex;gap:8px;pointer-events:auto}
+#hBR button{background:rgba(255,248,232,.94);box-shadow:0 4px 12px rgba(0,0,0,.15)}
+#clock{top:156px;right:22px}
+</style>
+<div id="hud" class="hide">
+  <div id="hTL"><span class="pill">🪙 <span class="cc">0</span></span><span class="pill" id="bag">🧺 <span class="bar"><i></i></span><span id="bagN">0/20</span></span></div>
+  <canvas id="mini" width="132" height="132"></canvas>
+  <span class="pill" id="clock">☀️ Day</span>
+  <div id="biome"></div>
+  <div id="toasts"></div>
+  <div id="hint" class="hide"></div>
+  <div id="hBR"><button data-open="journal">📖 Journal</button><button data-open="bag">🧺 Basket</button><button id="bMenu">☰</button></div>
+</div>
+
+<style>
+#touch{position:fixed;inset:0;z-index:4;pointer-events:none}
+#joy{position:absolute;left:18px;bottom:24px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.3);border:3px solid rgba(255,255,255,.7);pointer-events:auto}
+#knob{position:absolute;left:39px;top:39px;width:46px;height:46px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.tb{position:absolute;pointer-events:auto;border-radius:50%;width:78px;height:78px;padding:0;background:rgba(255,248,232,.92);box-shadow:0 4px 10px rgba(0,0,0,.2);font-size:15px}
+#tAct{right:22px;bottom:96px;width:96px;height:96px;background:var(--sun);font-size:18px}
+#tJump{right:128px;bottom:40px}
+@media (pointer:coarse){#hBR{bottom:auto;top:160px;flex-direction:column}#hint{bottom:200px}#clock{display:none}}
+</style>
+<div id="touch" class="hide"><div id="joy"><div id="knob"></div></div><button class="tb" id="tAct">Action</button><button class="tb" id="tJump">Jump</button></div>
+
+<style>
+#panel{position:fixed;inset:0;z-index:8;display:grid;place-items:center;background:rgba(20,40,20,.45);padding:14px}
+.card{position:relative;background:var(--cream);border-radius:24px;width:min(620px,100%);max-height:calc(100vh - 28px);overflow:auto;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.35);border:5px solid #fff}
+.card h2{font-size:38px;margin:0 46px 2px 0;line-height:1.05;color:var(--leaf2)}
+.card .x{position:absolute;top:12px;right:12px;width:44px;height:44px;padding:0;background:#efe4c9;font-size:20px}
+.muted{color:#5d6b4f;margin:2px 0 10px;font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.tile{background:#fff;border:3px solid #eadfc4;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:2px;text-align:left;color:var(--ink)}
+.tile canvas{width:100%;height:70px}
+.tile small{color:#5d6b4f;font-weight:500}
+.tile.lock{opacity:.45;filter:grayscale(1)}
+.tile .sh{color:#c98a00;font-weight:700}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:#fff;border:3px solid #eadfc4;border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.up button{background:var(--leaf);color:#fff}
+.up button:disabled{background:#c9c2ae}
+.lvl{display:flex;gap:3px;margin-top:3px}.lvl i{width:16px;height:7px;border-radius:9px;background:#e6dcc4}.lvl i.on{background:var(--sun)}
+.ord{background:#fff;border:3px solid #eadfc4;border-radius:16px;padding:12px;margin-bottom:8px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+.ord .who{font-size:32px}
+.ord button{background:var(--berry);color:#fff}
+.ord button:disabled{background:#c9c2ae}
+.need{display:flex;gap:8px;flex-wrap:wrap;font-weight:600}
+.need span.ok{color:var(--leaf)}.need span.no{color:#a04040}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btns button{background:var(--leaf);color:#fff}
+.btns .alt{background:#efe4c9;color:var(--ink)}
+.rows{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-weight:600}
+</style>
+<div id="panel" class="hide"><div class="card" id="pc" role="dialog" aria-modal="true"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),V=THREE.Vector3,PI=Math.PI,UP=new V(0,1,0);
+const sm=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)},clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let seed=7;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const R=(a,b)=>a+rnd()*(b-a),pickR=a=>a[Math.floor(rnd()*a.length)],pick=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ================= data ================= */
+const BIOMES=[{n:'Sunny Orchard',cost:0},{n:'Berry Woods',cost:150},{n:'Coconut Coast',cost:450},{n:'Cactus Canyon',cost:1000},{n:'Frosty Peaks',cost:2200}];
+const FR={
+ apple:{n:'Apple',v:2,c:0xe0262f,g:'round',s:.32,b:0,cap:'leaf'},
+ pear:{n:'Pear',v:3,c:0xb5d14a,g:'pear',s:.34,b:0,cap:'stem'},
+ cherry:{n:'Cherries',v:4,c:0xa3001b,g:'cherry',s:.3,b:0,cap:'stem'},
+ peach:{n:'Peach',v:5,c:0xffa77a,g:'round',s:.32,b:0,cap:'leaf'},
+ strawberry:{n:'Strawberry',v:3,c:0xe8243a,g:'straw',s:.26,b:1,cap:'calyx'},
+ blueberry:{n:'Blueberries',v:3,c:0x3a4fd0,g:'cluster',s:.22,b:1},
+ grape:{n:'Grapes',v:7,c:0x7b2d9e,g:'grape',s:.34,b:1,cap:'stem'},
+ banana:{n:'Bananas',v:7,c:0xffe14d,g:'banana',s:.36,b:2},
+ coconut:{n:'Coconut',v:9,c:0x6b4423,g:'round',s:.38,b:2},
+ mango:{n:'Mango',v:11,c:0xffa31a,g:'oval',s:.32,b:2,cap:'leaf'},
+ pineapple:{n:'Pineapple',v:14,c:0xe8b43a,g:'pine',s:.42,b:2,cap:'crown'},
+ dragon:{n:'Dragon Fruit',v:20,c:0xff3d9a,g:'oval',s:.34,b:3,cap:'spikes'},
+ date:{n:'Dates',v:12,c:0x8a4b1f,g:'cluster',s:.26,b:3},
+ melon:{n:'Watermelon',v:28,c:0xffffff,g:'melon',s:.62,b:3},
+ frostberry:{n:'Frostberries',v:24,c:0x8fdcff,g:'cluster',s:.24,b:4,glow:1},
+ snowapple:{n:'Snow Apple',v:32,c:0xeef6ff,g:'round',s:.33,b:4,cap:'leaf'},
+ starfruit:{n:'Starfruit',v:45,c:0xffd23d,g:'star',s:.34,b:4},
+ moon:{n:'Moonfruit',v:150,c:0xc9b6ff,g:'round',s:.36,b:-1,glow:1}};
+const FK=Object.keys(FR);
+const UPS={
+ bag:{n:'Bigger Basket',d:'Carry 15 more fruit per level.',base:60,mul:1.8,max:6},
+ boots:{n:'Swift Boots',d:'Walk 10% faster per level.',base:80,mul:1.9,max:5},
+ shake:{n:'Strong Shake',d:'Shake down 1 more fruit per shake.',base:100,mul:2,max:5},
+ magnet:{n:'Fruit Magnet',d:'Pick up fruit from farther away.',base:90,mul:1.9,max:5},
+ haggle:{n:'Haggling',d:'Sell fruit for 10% more per level.',base:150,mul:2.1,max:5},
+ luck:{n:'Lucky Clover',d:'Find more shiny fruit.',base:200,mul:2.2,max:5},
+ bird:{n:'Hummingbird Helper',d:'A little bird collects fruit lying near you.',base:700,mul:1,max:1}};
+const NPCS=[['🐰','Bun the Baker','bunny'],['🦊','Chef Rusty','fox'],['🦉','Grocer Hoot','owl']];
+
+/* ================= save ================= */
+const KEY='fruitforager_v1';
+const def=()=>({coins:0,up:{bag:0,boots:0,shake:0,magnet:0,haggle:0,luck:0,bird:0},open:{0:1},bag:{},journal:{},orders:[],sold:0,earned:0});
+let S=def();try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d){S=Object.assign(def(),d);S.up=Object.assign(def().up,d.up||{})}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const cap=()=>20+15*S.up.bag,bagN=()=>Object.values(S.bag).reduce((a,b)=>a+b[0]+b[1],0);
+
+/* ================= helpers ================= */
+function toast(h,c){const d=document.createElement('div');d.className='toast '+(c||'');d.innerHTML=h;$('#toasts').appendChild(d);while($('#toasts').children.length>3)$('#toasts').firstChild.remove();setTimeout(()=>d.classList.add('out'),2400);setTimeout(()=>d.remove(),2900)}
+let AC=null;function sfx(seq,type,vol){try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();let t=AC.currentTime;for(const[f,d]of seq){const o=AC.createOscillator(),g=AC.createGain();o.type=type||'triangle';o.frequency.value=f;g.gain.setValueAtTime(vol||.06,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.02);t+=d*.8}}catch(e){}}
+const SFX={pop:()=>sfx([[700+Math.random()*300,.05]],'sine',.06),shake:()=>sfx([[160,.08],[190,.08],[150,.08]],'triangle',.05),coin:()=>sfx([[1320,.05],[1760,.1]],'sine',.07),shiny:()=>sfx([[1047,.07],[1319,.07],[1568,.07],[2093,.18]],'sine',.07),bad:()=>sfx([[200,.15]],'square',.04),done:()=>sfx([[523,.1],[659,.1],[784,.1],[1047,.25]],'triangle',.08)};
+
+/* ================= three ================= */
+const cv=$('#c');const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio||1,1.5));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();const skyC=new THREE.Color(0x8fd4f5);scene.background=skyC;scene.fog=new THREE.Fog(0x8fd4f5,120,420);
+const cam=new THREE.PerspectiveCamera(60,1,.3,1200);
+function resize(){ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',resize);resize();
+const hemi=new THREE.HemisphereLight(0xeaf8ff,0x6b8f4a,.75);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff2d6,1);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:300});sun.shadow.bias=-.0008;scene.add(sun,sun.target);
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.8},o||{}));
+function mesh(geo,mat,x,y,z,par){const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.castShadow=m.receiveShadow=true;(par||scene).add(m);return m}
+function ctex(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+function merge(list){const gs=list.map(g=>g.index?g.toNonIndexed():g);let n=0;gs.forEach(g=>n+=g.attributes.position.count);const pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);let o=0;
+ gs.forEach(g=>{pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);const c=g.userData.c||new THREE.Color(1,1,1);for(let i=0;i<g.attributes.position.count;i++){col[(o+i)*3]=c.r;col[(o+i)*3+1]=c.g;col[(o+i)*3+2]=c.b}o+=g.attributes.position.count});
+ const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(pos,3));r.setAttribute('normal',new THREE.BufferAttribute(nor,3));r.setAttribute('color',new THREE.BufferAttribute(col,3));return r}
+const tg=(geo,x,y,z,rx,ry,rz,sx,sy,sz,c)=>{if(rx||ry||rz)geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx||0,ry||0,rz||0)));if(sx)geo.scale(sx,sy||sx,sz||sx);geo.translate(x||0,y||0,z||0);if(c!==undefined)geo.userData.c=new THREE.Color(c);return geo};
+
+/* ================= fruit geometry ================= */
+function fruitGeo(k){const f=FR[k];switch(f.g){
+ case'round':return tg(new THREE.SphereGeometry(1,14,10),0,0,0,0,0,0,1,.92,1);
+ case'oval':return tg(new THREE.SphereGeometry(1,14,10),0,0,0,0,0,.3,.82,1.15,.82);
+ case'pear':{const pts=[];for(let i=0;i<=12;i++){const t=i/12;pts.push(new THREE.Vector2(Math.sin(t*PI)*(t<.55?1:.62+.2*Math.cos((t-.55)*4)),-1+t*2.2))}return new THREE.LatheGeometry(pts,14)}
+ case'straw':return tg(new THREE.ConeGeometry(.85,1.6,12),0,-.2,0,PI,0,0);
+ case'cherry':return merge([tg(new THREE.SphereGeometry(.55,10,8),-.45,-.3,0),tg(new THREE.SphereGeometry(.55,10,8),.45,-.35,.1)]);
+ case'cluster':{const a=[];for(let i=0;i<9;i++){const r=.38;a.push(tg(new THREE.SphereGeometry(r,8,6),Math.cos(i*2.4)*.45*(i%3?1:.3),-.2-Math.floor(i/3)*.35+.6,Math.sin(i*2.4)*.45*(i%3?1:.3)))}return merge(a)}
+ case'grape':{const a=[];let i=0;for(let row=0;row<5;row++)for(let k=0;k<5-row;k++){a.push(tg(new THREE.SphereGeometry(.28,8,6),(k-(4-row)/2)*.48,.6-row*.42,(i++%2)*.2-.1))}return merge(a)}
+ case'banana':{const a=[];for(let i=0;i<3;i++)a.push(tg(new THREE.TorusGeometry(.9,.22,8,14,1.7),(i-1)*.28,-.1,0,0,0,.75+i*.1));return merge(a)}
+ case'pine':return tg(new THREE.CylinderGeometry(.75,.85,1.7,12),0,0,0);
+ case'melon':return tg(new THREE.SphereGeometry(1,16,12),0,0,0,0,0,0,1.25,.95,1);
+ case'star':{const s=new THREE.Shape();for(let i=0;i<10;i++){const r=i%2?.45:1,a=i*PI/5;i?s.lineTo(Math.cos(a)*r,Math.sin(a)*r):s.moveTo(Math.cos(a)*r,Math.sin(a)*r)}s.closePath();return tg(new THREE.ExtrudeGeometry(s,{depth:1.4,bevelEnabled:true,bevelSize:.12,bevelThickness:.1,bevelSegments:1}),0,0,-.7)}}}
+function capGeo(k){switch(FR[k].cap){
+ case'leaf':return merge([tg(new THREE.CylinderGeometry(.06,.06,.5,5),0,1.05,0,0,0,0,1,1,1,0x5b3a22),tg(new THREE.SphereGeometry(.3,6,4),.28,1.15,0,0,0,.6,1,.35,.6,0x3aa03a)]);
+ case'stem':return tg(new THREE.CylinderGeometry(.05,.07,.7,5),0,1.1,0,0,0,.2,1,1,1,0x5b3a22);
+ case'calyx':return tg(new THREE.ConeGeometry(.7,.35,8),0,.65,0,0,0,0,1,1,1,0x2f8a3a);
+ case'crown':{const a=[];for(let i=0;i<7;i++)a.push(tg(new THREE.ConeGeometry(.16,1.1,4),Math.cos(i*.9)*.2,1.35,Math.sin(i*.9)*.2,Math.cos(i*.9)*.4,0,-Math.sin(i*.9)*.4,1,1,1,0x2f8a3a));return merge(a)}
+ case'spikes':{const a=[];for(let i=0;i<10;i++){const t=i/10*PI*2,y=(i%3-1)*.45;a.push(tg(new THREE.ConeGeometry(.12,.5,4),Math.cos(t)*.78,y,Math.sin(t)*.78,0,0,0,1,1,1,0x6fd13a).applyMatrix4(new THREE.Matrix4()))}return merge(a)}}return null}
+const pineTex=ctex(64,64,(g,w,h)=>{g.fillStyle='#e8b43a';g.fillRect(0,0,w,h);g.strokeStyle='#8a5a1a';g.lineWidth=3;for(let i=-64;i<128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+64,h);g.stroke();g.beginPath();g.moveTo(i+64,0);g.lineTo(i,h);g.stroke()}});pineTex.repeat.set(3,2);
+const melonTex=ctex(128,32,(g,w,h)=>{g.fillStyle='#3d9a3a';g.fillRect(0,0,w,h);g.fillStyle='#1f5e22';for(let x=0;x<w;x+=16){g.beginPath();g.moveTo(x,0);for(let y=0;y<=h;y+=4)g.lineTo(x+4+Math.sin(y)*2,y);g.lineTo(x+8,h);g.lineTo(x+6,0);g.fill()}});
+function fruitMat(k){const f=FR[k];if(f.g==='pine')return M(0xffffff,{map:pineTex});if(f.g==='melon')return M(0xffffff,{map:melonTex,roughness:.5});return M(f.c,{roughness:f.glow?.3:.45,emissive:f.glow?f.c:0,emissiveIntensity:f.glow?.6:0})}
+
+/* ================= world shape ================= */
+const SECT=[null,-PI/2,0,PI/2,PI];// berry N, coast E, canyon S, frost W
+function sw(a,c){const d=Math.atan2(Math.sin(a-c),Math.cos(a-c));return Math.max(0,Math.cos(d))**3}
+function biomeAt(x,z){const d=Math.hypot(x,z);if(d<72)return 0;const a=Math.atan2(z,x);let best=1,bv=-9;for(let i=1;i<5;i++){const v=Math.cos(a-SECT[i]);if(v>bv){bv=v;best=i}}return best}
+function H(x,z){const d=Math.hypot(x,z)+1e-3,a=Math.atan2(z,x),o=sm(65,120,d);
+ let h=2.2+2.2*Math.sin(x*.025)*Math.cos(z*.03)+1.3*Math.sin((x-z)*.05)+.5*Math.sin(x*.13+z*.09);
+ h+=o*sw(a,PI)*(7+12*Math.abs(Math.sin(x*.02)*Math.cos(z*.025))+Math.max(0,d-90)*.09);
+ h+=o*sw(a,PI/2)*(Math.round(2*Math.sin(x*.035)*Math.cos(z*.03)+2)*1.6);
+ h+=o*sw(a,-PI/2)*1.5*Math.sin(x*.08)*Math.sin(z*.07);
+ h=h*(1-sm(42,24,d))+2.2*sm(42,24,d);
+ h-=sm(198,242,d)*16;return h}
+const free=(x,z,r)=>{for(const c of COLS)if((c.x-x)**2+(c.z-z)**2<(c.r+r)**2)return false;return true};
+const COLS=[];
+// terrain
+{const g=new THREE.PlaneGeometry(560,560,200,200);g.rotateX(-PI/2);const p=g.attributes.position,col=new Float32Array(p.count*3),c=new THREE.Color(),c2=new THREE.Color();
+ const BC=[0x6cc04a,0x3f8f3a,0x8ccf5a,0xd9844a,0xeef4fb];
+ for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),y=H(x,z);p.setY(i,y);const b=biomeAt(x,z),n=Math.sin(x*.3)*Math.sin(z*.27);
+  c.setHex(BC[b]);if(b===2&&Math.hypot(x,z)>150)c.setHex(0xf0d9a0);if(b===3&&n>.5)c.setHex(0xc06a35);if(b===4&&y<9)c.setHex(0xd9e8f0);if(y<1.4)c.setHex(0xf0d9a0);if(y<-.3)c.setHex(0xc9b27a);
+  if(Math.hypot(x,z)<26)c.lerp(c2.setHex(0xd9c79a),.7);c.offsetHSL(0,0,n*.02);col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+ g.setAttribute('color',new THREE.BufferAttribute(col,3));g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95}));m.receiveShadow=true;scene.add(m)}
+const water=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),M(0x3fb4e0,{transparent:true,opacity:.82,roughness:.2,metalness:.1}));water.rotation.x=-PI/2;water.position.y=0;scene.add(water);
+
+/* ================= village ================= */
+const SPOTS={sell:new V(-10,0,-8),shop:new V(10,0,-8),board:new V(0,0,12)};
+{const y=H(0,0);mesh(new THREE.CylinderGeometry(3.2,3.6,1,20),M(0xcfc6b2),0,y+.5,0);mesh(new THREE.CylinderGeometry(2.6,2.6,.3,20),M(0x5bc0f0,{roughness:.1}),0,y+1.05,0);mesh(new THREE.CylinderGeometry(.4,.5,2.4,10),M(0xcfc6b2),0,y+1.8,0);COLS.push({x:0,z:0,r:3.6});
+ const stall=(p,col,label)=>{const x=p.x,z=p.z,yy=H(x,z);for(const[a,b]of[[-2,-1.3],[2,-1.3],[-2,1.3],[2,1.3]])mesh(new THREE.CylinderGeometry(.12,.12,3,6),M(0x8a5a2b),x+a,yy+1.5,z+b);mesh(new THREE.BoxGeometry(4.4,1,2.8),M(0xa8743a),x,yy+.5,z);
+  const st=ctex(64,16,(g)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#fff':col;g.fillRect(i*8,0,8,16)}});const roof=mesh(new THREE.BoxGeometry(4.8,.25,3.4),M(0xffffff,{map:st}),x,yy+3.1,z);roof.rotation.x=.12;
+  const sc=document.createElement('canvas');sc.width=256;sc.height=64;const g=sc.getContext('2d');g.fillStyle='#fff8e8';g.fillRect(0,0,256,64);g.fillStyle='#2a3320';g.font='bold 34px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(label,128,34);const sign=mesh(new THREE.PlaneGeometry(3,.75),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc)}),x,yy+3.7,z+.2);sign.castShadow=false;
+  COLS.push({x,z,r:2.4})};
+ stall(SPOTS.sell,'#e8344a','Fruit Market');stall(SPOTS.shop,'#2f8a3a','Upgrades');
+ const b=SPOTS.board,by=H(b.x,b.z);mesh(new THREE.BoxGeometry(3.6,2.2,.25),M(0x8a5a2b),b.x,by+2,b.z);for(const s of[-1,1])mesh(new THREE.CylinderGeometry(.12,.12,3,6),M(0x6b4423),b.x+s*1.6,by+1.5,b.z);for(let i=0;i<3;i++)mesh(new THREE.PlaneGeometry(.8,.9),M(0xfff8e8),b.x-1.1+i*1.1,by+2,b.z+.14).rotation.z=(i-1)*.08;COLS.push({x:b.x,z:b.z,r:1.9});
+ for(let i=0;i<8;i++){const a=i/8*PI*2+.4,x=Math.cos(a)*30,z=Math.sin(a)*30;if(Math.abs(Math.sin(a))>.9)continue;const hy=H(x,z),hc=[0xf2e3c4,0xe8c8a0,0xd9e6f2,0xf6d6d6][i%4];const hh=new THREE.Group();hh.position.set(x,hy,z);hh.rotation.y=Math.atan2(-x,-z);scene.add(hh);mesh(new THREE.BoxGeometry(5,3.6,4.4),M(hc),0,1.8,0,hh);const r=mesh(new THREE.ConeGeometry(4.2,2.6,4),M([0xc0442f,0x2f6b8a,0x6b8a2f,0x8a2f6b][i%4]),0,4.9,0,hh);r.rotation.y=PI/4;mesh(new THREE.BoxGeometry(1.1,2,.1),M(0x6b4423),0,1,2.21,hh);for(const s of[-1,1])mesh(new THREE.BoxGeometry(.9,.9,.1),M(0xbfe6ff,{emissive:0xffd27a,emissiveIntensity:0}),s*1.5,2.2,2.21,hh).userData.win=1;COLS.push({x,z,r:3.6})}}
+// NPCs
+const npcG=[];function critter(kind,x,z){const g=new THREE.Group(),y=H(x,z);g.position.set(x,y,z);g.rotation.y=Math.atan2(-x,-z);scene.add(g);const col={bunny:0xf4ece0,fox:0xe07a2f,owl:0x8a6a4a}[kind];
+ mesh(new THREE.SphereGeometry(.7,14,10),M(col),0,.8,0,g).scale.set(1,1.15,1);mesh(new THREE.SphereGeometry(.5,14,10),M(col),0,1.85,0,g);for(const s of[-1,1]){mesh(new THREE.SphereGeometry(.07,8,6),M(0x16161a),s*.17,1.95,.44,g);
+  if(kind==='bunny')mesh(new THREE.CylinderGeometry(.12,.12,.8,8),M(col),s*.2,2.6,0,g);if(kind==='fox'){const e=mesh(new THREE.ConeGeometry(.18,.4,4),M(col),s*.28,2.35,0,g)}if(kind==='owl'){mesh(new THREE.SphereGeometry(.16,10,8),M(0xffffff),s*.17,1.95,.38,g).scale.z=.4}}
+ if(kind==='fox')mesh(new THREE.ConeGeometry(.15,.3,6),M(0xffffff),0,1.75,.52,g).rotation.x=PI/2;if(kind==='owl')mesh(new THREE.ConeGeometry(.08,.2,4),M(0xffb020),0,1.8,.5,g).rotation.x=PI/2;
+ mesh(new THREE.CylinderGeometry(.5,.55,.25,14),M(0xffffff),0,1.25,0,g);npcG.push(g);COLS.push({x,z,r:.9});return g}
+critter('bunny',-4,12.5);critter('fox',0,15.8);critter('owl',4,12.5);
+
+/* ================= plants ================= */
+const PL=[];// {kind,type,x,z,y,slots:[{x,y,z,on,t}],idx}
+const SLOTDEF={tree:()=>{const a=[];for(let i=0;i<6;i++){const t=i/6*PI*2+R(0,.4);a.push([Math.cos(t)*1.9,4.1+R(-.3,.6),Math.sin(t)*1.9])}return a},
+ palm:()=>{const a=[];for(let i=0;i<4;i++){const t=i/4*PI*2;a.push([Math.cos(t)*.6,6.2,Math.sin(t)*.6])}return a},
+ bush:()=>{const a=[];for(let i=0;i<5;i++){const t=i/5*PI*2;a.push([Math.cos(t)*.85,.9+R(-.2,.3),Math.sin(t)*.85])}return a},
+ vine:()=>[[-1,1.6,.3],[0,1.8,.3],[1,1.6,.3],[0,1.2,-.3]],cactus:()=>[[0,3.2,0],[-1.1,2.5,0],[1.1,2.3,0]],ground:()=>[[0,.45,0]]};
+const BIOMEPLANTS=[[['tree','apple',4],['tree','pear',3],['tree','cherry',3],['tree','peach',2]],[['bush','strawberry',5],['bush','blueberry',5],['vine','grape',3],['pine',null,5]],[['palm','banana',4],['palm','coconut',4],['tree','mango',3],['ground','pineapple',3]],[['cactus','dragon',4],['palm','date',3],['ground','melon',3],['rock',null,3]],[['bush','frostberry',5],['tree','snowapple',4],['tree','starfruit',1],['snowpine',null,6]]];
+const DECO={pine:[],snowpine:[],rock:[]};
+for(let b=0;b<5;b++){const list=BIOMEPLANTS[b],tot=list.reduce((s,x)=>s+x[2],0),N=b===0?70:95;let made=0;
+ for(let t=0;t<4000&&made<N;t++){const ang=R(-PI,PI),d=b===0?R(36,70):R(80,200),x=Math.cos(ang)*d,z=Math.sin(ang)*d;if(biomeAt(x,z)!==b)continue;const y=H(x,z);if(y<1.6)continue;
+  let r=rnd()*tot,e=list[0];for(const it of list){if(r<it[2]){e=it;break}r-=it[2]}const rad={tree:1.2,palm:.8,bush:1.1,vine:1.6,cactus:1.2,ground:.8,pine:1,snowpine:1,rock:1.6}[e[0]];if(!free(x,z,rad+2))continue;
+  COLS.push({x,z,r:rad*.6});made++;if(!e[1]){DECO[e[0]].push({x,z,y,s:R(.8,1.4),r:R(0,6)});continue}
+  const sl=SLOTDEF[e[0]]().map(p=>({x:x+p[0],y:y+p[1],z:z+p[2],on:1,t:0}));PL.push({kind:e[0],type:e[1],x,z,y,slots:sl,rot:R(0,6),s:R(.9,1.15)})}}
+// plant meshes (instanced)
+function inst(geo,mat,items,fn){if(!items.length)return null;const im=new THREE.InstancedMesh(geo,mat,items.length),m4=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new V(),p=new V(),c=new THREE.Color();items.forEach((it,i)=>{fn(it,p,q,s,c);m4.compose(p,q,s);im.setMatrixAt(i,m4);if(c.userSet)im.setColorAt(i,c)});im.castShadow=im.receiveShadow=true;scene.add(im);return im}
+const by=k=>PL.filter(p=>p.kind===k);
+{const vc=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85});
+ const treeGeo=merge([tg(new THREE.CylinderGeometry(.35,.5,3.4,8),0,1.7,0,0,0,0,1,1,1,0x6b4423)]);
+ const leafCol={apple:0x4caf3a,pear:0x5cb84a,cherry:0x3e9a3a,peach:0x58b04a,mango:0x2e8a3a,snowapple:0xbfe0d0,starfruit:0x8fd46a};
+ inst(treeGeo,vc,by('tree'),(it,p,q,s,c)=>{p.set(it.x,it.y-.2,it.z);q.setFromAxisAngle(UP,it.rot);s.setScalar(it.s*.95)});
+ // tint canopies separately
+ const canopy=inst(tg(new THREE.IcosahedronGeometry(2.32,1),0,4.6,0,0,0,0,1,.85,1),M(0xffffff,{roughness:.9}),by('tree'),(it,p,q,s,c)=>{p.set(it.x,it.y-.2,it.z);q.setFromAxisAngle(UP,it.rot);s.setScalar(it.s*.95);c.setHex(leafCol[it.type]||0x4caf3a);c.offsetHSL(0,0,R(-.04,.04));c.userSet=1});
+ const palmGeo=(()=>{const a=[];for(let i=0;i<6;i++)a.push(tg(new THREE.CylinderGeometry(.28-i*.02,.32-i*.02,1.1,7),Math.sin(i*.5)*.25,.55+i*1.05,0,0,0,-.08,1,1,1,0x9a7044));for(let i=0;i<7;i++){const t=i/7*PI*2;a.push(tg(new THREE.ConeGeometry(.5,3.4,4),Math.cos(t)*1.5,6.6,Math.sin(t)*1.5,0,-t,PI/2-.35,1,1,.25,0x3aa04a))}return merge(a)})();
+ inst(palmGeo,vc,by('palm'),(it,p,q,s)=>{p.set(it.x,it.y-.2,it.z);q.setFromAxisAngle(UP,it.rot);s.setScalar(it.s)});
+ inst(tg(new THREE.IcosahedronGeometry(1.15,1),0,.85,0,0,0,0,1,.8,1),M(0xffffff,{roughness:.9}),by('bush'),(it,p,q,s,c)=>{p.set(it.x,it.y,it.z);q.setFromAxisAngle(UP,it.rot);s.setScalar(it.s);c.setHex(it.type==='frostberry'?0xcfe8f0:0x2f7a35);c.offsetHSL(0,0,R(-.03,.03));c.userSet=1});
+ inst(merge([tg(new THREE.BoxGeometry(.15,2.6,.15),-1.4,1.3,0,0,0,0,1,1,1,0x8a5a2b),tg(new THREE.BoxGeometry(.15,2.6,.15),1.4,1.3,0,0,0,0,1,1,1,0x8a5a2b),tg(new THREE.BoxGeometry(3,.12,.12),0,2.5,0,0,0,0,1,1,1,0x8a5a2b),tg(new THREE.IcosahedronGeometry(.8,0),-.8,2.2,0,0,0,0,1.2,.7,.6,0x3e8a35),tg(new THREE.IcosahedronGeometry(.8,0),.7,2.1,0,0,0,0,1.2,.7,.6,0x3e8a35)]),vc,by('vine'),(it,p,q,s)=>{p.set(it.x,it.y-.1,it.z);q.identity();s.setScalar(1)});
+ inst(merge([tg(new THREE.CylinderGeometry(.5,.55,3.6,10),0,1.8,0,0,0,0,1,1,1,0x3f9a4a),tg(new THREE.CylinderGeometry(.32,.32,1.4,8),-1.1,1.7,0,0,0,0,1,1,1,0x3f9a4a),tg(new THREE.CylinderGeometry(.3,.3,1.2,8),1.1,1.5,0,0,0,0,1,1,1,0x3f9a4a),tg(new THREE.CylinderGeometry(.18,.18,.9,6),-.75,1.1,0,0,0,PI/2,1,1,1,0x3f9a4a),tg(new THREE.CylinderGeometry(.18,.18,.9,6),.75,.95,0,0,0,PI/2,1,1,1,0x3f9a4a)]),vc,by('cactus'),(it,p,q,s)=>{p.set(it.x,it.y-.1,it.z);q.setFromAxisAngle(UP,it.rot);s.setScalar(it.s)});
+ inst(merge([0,1,2,3,4,5].map(i=>tg(new THREE.ConeGeometry(.25,1.4,4),Math.cos(i)*.4,.4,Math.sin(i)*.4,Math.sin(i)*.6,0,Math.cos(i)*.6,1,1,1,0x4a9a3a))),vc,by('ground'),(it,p,q,s)=>{p.set(it.x,it.y,it.z);q.setFromAxisAngle(UP,it.rot);s.setScalar(1.3)});
+ const pine=(list,snow)=>inst(merge([tg(new THREE.CylinderGeometry(.3,.4,1.6,6),0,.8,0,0,0,0,1,1,1,0x5b3a22),tg(new THREE.ConeGeometry(2.2,3,8),0,2.6,0,0,0,0,1,1,1,0x1f6b3e),tg(new THREE.ConeGeometry(1.6,2.6,8),0,4.1,0,0,0,0,1,1,1,0x237a47),tg(new THREE.ConeGeometry(1,2.2,8),0,5.4,0,0,0,0,1,1,1,0x2a8a52),...(snow?[tg(new THREE.ConeGeometry(1.2,1.2,8),0,3.4,0,0,0,0,1,1,1,0xffffff),tg(new THREE.ConeGeometry(.7,1,8),0,5.9,0,0,0,0,1,1,1,0xffffff)]:[])]),vc,list,(it,p,q,s)=>{p.set(it.x,it.y-.2,it.z);q.setFromAxisAngle(UP,it.r);s.setScalar(it.s)});
+ pine(DECO.pine,0);pine(DECO.snowpine,1);
+ inst(new THREE.DodecahedronGeometry(1.4,0),M(0xb0623a,{roughness:1}),DECO.rock,(it,p,q,s)=>{p.set(it.x,it.y+.3,it.z);q.setFromAxisAngle(UP,it.r);s.set(it.s,it.s*.8,it.s*1.2)});
+ // flowers
+ const fl=[];for(let i=0;i<500;i++){const x=R(-200,200),z=R(-200,200);if(biomeAt(x,z)>1||H(x,z)<1.6||Math.hypot(x,z)<26)continue;fl.push({x,z,y:H(x,z),c:pickR([0xff6b9a,0xffd23d,0xffffff,0xb38cff])})}
+ inst(new THREE.SphereGeometry(.16,6,4),M(0xffffff),fl,(it,p,q,s,c)=>{p.set(it.x,it.y+.15,it.z);q.identity();s.setScalar(1);c.setHex(it.c);c.userSet=1})}
+// gates
+const GATES=[];
+for(let b=1;b<5;b++){const a=SECT[b],x=Math.cos(a)*74,z=Math.sin(a)*74,y=H(x,z),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=-a+PI/2;scene.add(g);
+ for(const s of[-1,1])mesh(new THREE.BoxGeometry(.6,4.5,.6),M(0x8a5a2b),s*3,2.25,0,g);mesh(new THREE.BoxGeometry(7,.6,.7),M(0x6b4423),0,4.6,0,g);
+ const sc=document.createElement('canvas');sc.width=320;sc.height=96;const cx=sc.getContext('2d');cx.fillStyle='#fff8e8';cx.fillRect(0,0,320,96);cx.fillStyle='#2a3320';cx.font='bold 34px Fredoka, sans-serif';cx.textAlign='center';cx.fillText(BIOMES[b].n,160,42);cx.font='bold 26px Fredoka, sans-serif';cx.fillStyle='#c0442f';cx.fillText(BIOMES[b].cost+' coins',160,80);
+ const sign=mesh(new THREE.PlaneGeometry(4,1.2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(sc),side:THREE.DoubleSide}),0,5.7,0,g);const bar=mesh(new THREE.BoxGeometry(5.4,.3,.3),M(0xc0442f),0,1.4,0,g);GATES.push({b,x,z,g,bar})}
+function refreshGates(){for(const gt of GATES)gt.bar.visible=!S.open[gt.b]}
+
+/* ================= fruit instances ================= */
+const FM={};const m4=new THREE.Matrix4(),qq=new THREE.Quaternion(),vv=new V(),ss=new V(),ZERO=new V(0,0,0);
+for(const k of FK){const tree=[];PL.forEach(p=>{if(p.type===k)p.slots.forEach(s=>{s.k=k;s.i=tree.length;s.p=p;tree.push(s)})});
+ const geo=fruitGeo(k),mat=fruitMat(k),cg=capGeo(k),cm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8});
+ const mk=n=>{const a=new THREE.InstancedMesh(geo,mat,Math.max(1,n));a.castShadow=true;scene.add(a);let b=null;if(cg){b=new THREE.InstancedMesh(cg,cm,Math.max(1,n));scene.add(b)}return[a,b]};
+ const[tA,tB]=mk(tree.length),[gA,gB]=mk(60);FM[k]={tree,tA,tB,gA,gB,ground:[],s:FR[k].s}}
+function setInst(a,b,i,pos,rot,sc){qq.setFromAxisAngle(UP,rot);ss.setScalar(sc);m4.compose(pos,qq,ss);a.setMatrixAt(i,m4);if(b)b.setMatrixAt(i,m4)}
+function refreshTree(k){const f=FM[k];f.tree.forEach(s=>{vv.set(s.x,s.y,s.z);setInst(f.tA,f.tB,s.i,vv,s.p.rot,s.on?f.s:0)});f.tA.instanceMatrix.needsUpdate=true;if(f.tB)f.tB.instanceMatrix.needsUpdate=true}
+FK.forEach(refreshTree);
+// moonfruit at night: pick tree slots of orchard trees
+const MOON=[];
+const sparkTex=ctex(32,32,g=>{const gr=g.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'#fff');gr.addColorStop(.3,'rgba(255,230,120,.9)');gr.addColorStop(1,'rgba(255,230,120,0)');g.fillStyle=gr;g.fillRect(0,0,32,32)});
+const GROUND=[];// {k,shiny,pos,vel,rest,t,slot,sprite}
+function dropFruit(k,pos,shiny,vel){const f=FM[k];const used=new Set(f.ground.map(g=>g.slot));let slot=0;while(used.has(slot)&&slot<60)slot++;if(slot>=60){const old=f.ground.shift();removeG(old);return dropFruit(k,pos,shiny,vel)}
+ const g={k,shiny,pos:pos.clone(),vel:vel||new V(rand(-2,2),rand(1,3),rand(-2,2)),rest:false,t:0,slot,rot:Math.random()*6};if(shiny){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:sparkTex,color:0xffe680,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.setScalar(1.4);scene.add(sp);g.sprite=sp}
+ f.ground.push(g);GROUND.push(g);return g}
+const rand=(a,b)=>a+Math.random()*(b-a);
+function removeG(g){const f=FM[g.k];f.ground=f.ground.filter(x=>x!==g);const i=GROUND.indexOf(g);if(i>=0)GROUND.splice(i,1);setInst(f.gA,f.gB,g.slot,ZERO,0,0);f.gA.instanceMatrix.needsUpdate=true;if(f.gB)f.gB.instanceMatrix.needsUpdate=true;if(g.sprite)scene.remove(g.sprite)}
+
+/* ================= player ================= */
+const PG=new THREE.Group();scene.add(PG);
+{const skin=M(0xf1c27d),shirt=M(0x3d9ae8),pants=M(0x6b4423);
+ const body=mesh(new THREE.BoxGeometry(.8,.9,.5),shirt,0,1.35,0,PG);const head=mesh(new THREE.SphereGeometry(.38,14,10),skin,0,2.15,0,PG);
+ for(const s of[-1,1])mesh(new THREE.SphereGeometry(.05,6,5),M(0x1b1b22),s*.13,2.2,.34,PG);
+ mesh(new THREE.CylinderGeometry(.75,.75,.08,20),M(0xe8c56a),0,2.42,0,PG);mesh(new THREE.CylinderGeometry(.36,.4,.35,16),M(0xe8c56a),0,2.6,0,PG);mesh(new THREE.CylinderGeometry(.41,.41,.1,16),M(0xe8344a),0,2.48,0,PG);
+ const basket=mesh(new THREE.CylinderGeometry(.42,.34,.7,12,1,true),M(0xb5803a,{side:THREE.DoubleSide}),0,1.45,-.5,PG);PG.userData.basket=basket;
+ const bfr=[];for(let i=0;i<5;i++){const f=mesh(new THREE.SphereGeometry(.15,8,6),M([0xe0262f,0xffa31a,0x7b2d9e,0xffe14d,0x3fb04a][i]),Math.cos(i*1.3)*.2,1.8,-.5+Math.sin(i*1.3)*.2,PG);f.visible=false;bfr.push(f)}PG.userData.bfr=bfr;
+ const limb=(w,h,mat,x,y)=>{const p=new THREE.Group();p.position.set(x,y,0);const m=mesh(new THREE.BoxGeometry(w,h,w),mat,0,-h/2,0,p);PG.add(p);return p};
+ PG.userData.legs=[limb(.3,.85,pants,-.2,.9),limb(.3,.85,pants,.2,.9)];PG.userData.arms=[limb(.22,.75,shirt,-.52,1.75),limb(.22,.75,shirt,.52,1.75)]}
+const bird=new THREE.Group();{mesh(new THREE.SphereGeometry(.22,10,8),M(0x3ddc84),0,0,0,bird).scale.set(1,.9,1.4);mesh(new THREE.ConeGeometry(.05,.4,5),M(0x333333),0,.02,.4,bird).rotation.x=PI/2;for(const s of[-1,1]){const w=mesh(new THREE.BoxGeometry(.5,.04,.2),M(0x2a9a5a),s*.3,.05,0,bird);w.userData.w=s}mesh(new THREE.SphereGeometry(.08,8,6),M(0xe8344a),0,.12,.18,bird)}scene.add(bird);bird.visible=false;
+const P={p:new V(0,H(0,22),22),vy:0,ground:true,yaw:0,walk:0,act:0,bt:0};
+
+/* ================= input & camera ================= */
+const keys={};let joy={x:0,y:0},actQ=false,jumpQ=false,yaw=0,pitch=.42,drag=null,lastDrag=-9,clock=0,mode='title';
+const coarse=matchMedia('(pointer:coarse)').matches;
+addEventListener('keydown',e=>{keys[e.code]=1;if(mode!=='play')return;if(e.code==='KeyE')actQ=true;if(e.code==='Space'){jumpQ=true;e.preventDefault()}if(e.code==='KeyJ')openPanel('journal');if(e.code==='KeyB')openPanel('bag');if(e.code==='Escape')closePanel()});
+addEventListener('keyup',e=>{keys[e.code]=0});
+cv.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(!drag||drag.id!==e.pointerId)return;yaw-=(e.clientX-drag.x)*.006;pitch=clamp(pitch+(e.clientY-drag.y)*.004,.1,1.2);drag.x=e.clientX;drag.y=e.clientY;lastDrag=clock});
+const ud=e=>{if(drag&&drag.id===e.pointerId)drag=null};cv.addEventListener('pointerup',ud);cv.addEventListener('pointercancel',ud);
+addEventListener('wheel',e=>{camD=clamp(camD+e.deltaY*.01,7,22)});let camD=12;
+if(coarse){const J=$('#joy'),K=$('#knob');let jid=null,jc;J.addEventListener('pointerdown',e=>{jid=e.pointerId;J.setPointerCapture(jid);const r=J.getBoundingClientRect();jc={x:r.left+65,y:r.top+65};jm(e)});J.addEventListener('pointermove',e=>{if(e.pointerId===jid)jm(e)});const je=e=>{if(e.pointerId===jid){jid=null;joy.x=joy.y=0;K.style.transform=''}};J.addEventListener('pointerup',je);J.addEventListener('pointercancel',je);
+ function jm(e){let dx=e.clientX-jc.x,dy=e.clientY-jc.y;const m=Math.hypot(dx,dy);if(m>50){dx*=50/m;dy*=50/m}joy.x=dx/50;joy.y=dy/50;K.style.transform=`translate(${dx}px,${dy}px)`}
+ $('#tAct').addEventListener('pointerdown',e=>{e.preventDefault();actQ=true});$('#tJump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQ=true})}
+
+/* ================= gameplay ================= */
+let curB=-1,lastSafe=P.p.clone(),near=null,biomeT=0;
+function shiny(){return Math.random()<.04+.015*S.up.luck}
+function interactTarget(){const p=P.p,d2=v=>Math.hypot(p.x-v.x,p.z-v.z);if(d2(SPOTS.sell)<4.2)return{t:'sell',txt:'<b>E</b> Sell your fruit'};if(d2(SPOTS.shop)<4.2)return{t:'shop',txt:'<b>E</b> Open upgrades'};if(Math.hypot(p.x,p.z-14)<5)return{t:'board',txt:'<b>E</b> See fruit orders'};
+ for(const gt of GATES)if(!S.open[gt.b]&&Math.hypot(p.x-gt.x,p.z-gt.z)<5)return{t:'gate',gt,txt:`<b>E</b> Unlock ${BIOMES[gt.b].n} for ${BIOMES[gt.b].cost} coins`};
+ let best=null,bd=1e9;for(const pl of PL){const d=Math.hypot(pl.x-p.x,pl.z-p.z),reach=pl.kind==='tree'||pl.kind==='palm'?3.4:2.6;if(d<reach&&d<bd){bd=d;best=pl}}
+ if(best){const left=best.slots.filter(s=>s.on).length,moon=MOON.find(m=>m.pl===best);if(!left&&!moon)return{t:'empty',txt:`${FR[best.type].n}: regrowing…`};const verb={tree:'Shake',palm:'Shake',bush:'Pick from',vine:'Pick',cactus:'Pick',ground:'Harvest'}[best.kind];return{t:'plant',pl:best,txt:`<b>E</b> ${verb} the ${best.kind==='ground'?FR[best.type].n.toLowerCase():best.kind==='vine'?'grapes':best.kind}${moon?' 🌙':''}`}}return null}
+function act(){const it=near;if(!it)return;
+ if(it.t==='sell')sellAll();if(it.t==='shop')openPanel('shop');if(it.t==='board')openPanel('orders');
+ if(it.t==='gate'){const c=BIOMES[it.gt.b].cost;if(S.coins>=c){S.coins-=c;S.open[it.gt.b]=1;save();refreshGates();updHUD();SFX.done();toast(`🎉 ${BIOMES[it.gt.b].n} unlocked!`,'gold');fillOrders()}else{SFX.bad();toast(`You need ${c-S.coins} more coins`)}}
+ if(it.t==='plant'){const pl=it.pl,on=pl.slots.filter(s=>s.on),n=Math.min(on.length,(pl.kind==='tree'||pl.kind==='palm'?2:1)+S.up.shake);P.act=.4;
+  if(pl.kind==='tree'||pl.kind==='palm'){SFX.shake();pl.shake=.5}
+  for(let i=0;i<n;i++){const s=on.splice(Math.floor(Math.random()*on.length),1)[0];s.on=0;s.t=22+Math.random()*12;dropFruit(pl.type,new V(s.x,s.y,s.z),shiny(),new V(rand(-2.5,2.5),pl.kind==='tree'||pl.kind==='palm'?0:4,rand(-2.5,2.5)))}
+  const mi=MOON.findIndex(m=>m.pl===pl);if(mi>=0){const m=MOON[mi];scene.remove(m.mesh);MOON.splice(mi,1);dropFruit('moon',m.mesh.position,false,new V(0,0,0))}
+  refreshTree(pl.type)}}
+function collect(g){const n=bagN();if(n>=cap()){if(!collect.warned||clock-collect.warned>4){collect.warned=clock;toast('🧺 Your basket is full! Sell at the Fruit Market.')}return false}
+ const b=S.bag[g.k]||(S.bag[g.k]=[0,0]);b[g.shiny?1:0]++;const j=S.journal[g.k]||(S.journal[g.k]=[0,0]);const first=!j[0]&&!j[1];j[g.shiny?1:0]++;
+ if(first)toast(`📖 New fruit: <b>${FR[g.k].n}</b>!`,'gold');if(g.shiny){SFX.shiny();toast(`✨ Shiny ${FR[g.k].n}! Worth 5×`,'gold')}else SFX.pop();removeG(g);updHUD();return true}
+const price=(k,sh)=>Math.round(FR[k].v*(sh?5:1)*(1+.1*S.up.haggle));
+function sellAll(){let t=0,n=0;for(const k in S.bag){t+=price(k,0)*S.bag[k][0]+price(k,1)*S.bag[k][1];n+=S.bag[k][0]+S.bag[k][1]}if(!n){toast('Your basket is empty. Go forage!');return}S.bag={};S.coins+=t;S.sold+=n;S.earned+=t;save();updHUD();SFX.coin();toast(`Sold ${n} fruit for <b>${t} coins</b> 🪙`,'gold')}
+function fillOrders(){const pool=FK.filter(k=>FR[k].b>=0&&S.open[FR[k].b]);while(S.orders.length<3){const used=S.orders.map(o=>o.npc),npc=[0,1,2].find(i=>!used.includes(i));const a=pick(pool),b=pick(pool.filter(k=>k!==a))||a,na=2+Math.floor(Math.random()*5),nb=a===b?0:1+Math.floor(Math.random()*4);const need={[a]:na};if(nb)need[b]=nb;const r=Math.round(Object.entries(need).reduce((s,[k,n])=>s+FR[k].v*n,0)*2.6+10);S.orders.push({npc,need,r})}save()}
+function bagHas(need){return Object.entries(need).every(([k,n])=>S.bag[k]&&S.bag[k][0]+S.bag[k][1]>=n)}
+function updHUD(){document.querySelectorAll('.cc').forEach(e=>e.textContent=S.coins.toLocaleString());const n=bagN(),c=cap();$('#bagN').textContent=`${n}/${c}`;$('#bag .bar i').style.width=Math.min(100,n/c*100)+'%';$('#bag').classList.toggle('full',n>=c);const bf=PG.userData.bfr;bf.forEach((f,i)=>f.visible=n>i*c/5)}
+
+/* ================= panels ================= */
+let panelKind='',jTab=0;
+function fruitIcon(k){return `<canvas width="140" height="70" data-fruit="${k}"></canvas>`}
+function openPanel(k){panelKind=k;let h='<button class="x" data-a="close" aria-label="Close">✕</button>';
+ if(k==='shop')h+=`<h2>Upgrades</h2><p class="muted">You have 🪙 <b>${S.coins}</b> coins.</p>`+Object.entries(UPS).map(([id,u])=>{const l=S.up[id],c=Math.round(u.base*Math.pow(u.mul,l)),mx=l>=u.max;return `<div class="up"><div><b>${u.n}</b><br><small class="muted">${u.d}</small><div class="lvl">${Array.from({length:u.max},(_,i)=>`<i class="${i<l?'on':''}"></i>`).join('')}</div></div><button data-a="up" data-k="${id}" ${mx||S.coins<c?'disabled':''}>${mx?'Maxed':c+' 🪙'}</button></div>`}).join('')+`<p class="muted">New lands are unlocked at their gates around the village.</p>`;
+ if(k==='orders'){fillOrders();h+=`<h2>Fruit orders</h2><p class="muted">Bring the fruit in your basket to complete an order. Orders pay way more than the market!</p>`+S.orders.map((o,i)=>{const[e,n]=NPCS[o.npc];const ok=bagHas(o.need);return `<div class="ord"><span class="who">${e}</span><div><b>${n}</b><div class="need">${Object.entries(o.need).map(([kk,c])=>{const have=S.bag[kk]?S.bag[kk][0]+S.bag[kk][1]:0;return `<span class="${have>=c?'ok':'no'}">${c} ${FR[kk].n} (${Math.min(have,c)}/${c})</span>`}).join('')}</div><small class="muted">Reward: ${o.r} coins</small></div><button data-a="ord" data-k="${i}" ${ok?'':'disabled'}>Deliver</button></div>`}).join('')}
+ if(k==='bag'){const ks=Object.keys(S.bag).filter(kk=>S.bag[kk][0]+S.bag[kk][1]>0);h+=`<h2>Your basket</h2><p class="muted">${bagN()} of ${cap()} fruit. Sell them at the Fruit Market in the village.</p>${ks.length?`<div class="grid">${ks.map(kk=>`<div class="tile">${fruitIcon(kk)}<b>${FR[kk].n}</b><small>${S.bag[kk][0]} × ${price(kk,0)} coins</small>${S.bag[kk][1]?`<span class="sh">✨ ${S.bag[kk][1]} shiny × ${price(kk,1)}</span>`:''}</div>`).join('')}</div>`:'<p>Empty! Shake some trees.</p>'}`}
+ if(k==='journal'){const found=FK.filter(kk=>S.journal[kk]).length,shin=FK.filter(kk=>S.journal[kk]&&S.journal[kk][1]).length;h+=`<h2>Fruit journal</h2><p class="muted">${found} of ${FK.length} fruits found · ${shin} shiny found</p><div class="grid">${FK.map(kk=>{const j=S.journal[kk],f=FR[kk];return `<div class="tile ${j?'':'lock'}">${fruitIcon(kk)}<b>${j?f.n:'???'}</b><small>${f.b<0?'Any land, only at night':BIOMES[f.b].n}</small><small>${j?`Picked ${j[0]+j[1]} · worth ${price(kk,0)}`:'Not found yet'}</small>${j&&j[1]?`<span class="sh">✨ Shiny found!</span>`:''}</div>`}).join('')}</div><div class="rows" style="margin-top:12px"><span>Fruit sold</span><b>${S.sold}</b><span>Coins earned</span><b>${S.earned}</b><span>Lands unlocked</span><b>${Object.keys(S.open).length}/5</b></div>`}
+ if(k==='menu')h+=`<h2>Paused</h2><div class="rows"><span>Walk</span><b>WASD / arrows</b><span>Look around</span><b>Drag · Q / E is interact</b><span>Shake, pick, talk</span><b>E</b><span>Jump · sprint</span><b>Space · Shift</b><span>Journal · basket</span><b>J · B</b></div><p class="muted">Shiny fruit sparkle and sell for 5×. Moonfruit only grows at night!</p><div class="btns"><button data-a="close">Keep foraging</button><button class="alt" data-a="reset">Reset save</button></div>`;
+ $('#pc').innerHTML=h;$('#panel').classList.remove('hide');
+ $('#pc').querySelectorAll('canvas[data-fruit]').forEach(c=>drawFruitIcon(c,c.dataset.fruit))}
+function closePanel(){$('#panel').classList.add('hide');panelKind=''}
+$('#panel').addEventListener('click',e=>{if(e.target.id==='panel')return closePanel();const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,k=b.dataset.k;
+ if(a==='close')closePanel();
+ if(a==='up'){const u=UPS[k],c=Math.round(u.base*Math.pow(u.mul,S.up[k]));if(S.coins>=c&&S.up[k]<u.max){S.coins-=c;S.up[k]++;save();SFX.done();if(k==='bird'){bird.visible=true;toast('🐦 Your hummingbird helper joined you!','gold')}updHUD();openPanel('shop')}}
+ if(a==='ord'){const o=S.orders[+k];if(o&&bagHas(o.need)){for(const[kk,n]of Object.entries(o.need)){let left=n;const bg=S.bag[kk];const t=Math.min(bg[0],left);bg[0]-=t;left-=t;bg[1]-=left}S.coins+=o.r;S.earned+=o.r;S.orders.splice(+k,1);fillOrders();save();updHUD();SFX.coin();toast(`${NPCS[o.npc][0]} Thanks! +${o.r} coins`,'gold');openPanel('orders')}}
+ if(a==='reset'){if(b.dataset.sure){S=def();save();location.reload()}else{b.dataset.sure=1;b.textContent='Tap again to wipe everything'}}});
+document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.open)));$('#bMenu').addEventListener('click',()=>openPanel('menu'));
+// fruit icon renderer (offscreen three)
+const iconR=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});iconR.setSize(140,70);const iconS=new THREE.Scene(),iconC=new THREE.PerspectiveCamera(30,2,.1,20);iconC.position.set(0,.4,4.2);iconC.lookAt(0,0,0);iconS.add(new THREE.HemisphereLight(0xffffff,0x887766,1),(()=>{const d=new THREE.DirectionalLight(0xffffff,.8);d.position.set(2,3,4);return d})());
+const iconCache={};function drawFruitIcon(c,k){if(!iconCache[k]){const g=new THREE.Group(),a=new THREE.Mesh(fruitGeo(k),fruitMat(k));g.add(a);const cg=capGeo(k);if(cg)g.add(new THREE.Mesh(cg,new THREE.MeshStandardMaterial({vertexColors:true})));g.rotation.set(.25,.6,0);const s=1/Math.max(.6,FR[k].s*2.4);iconS.add(g);iconR.render(iconS,iconC);iconS.remove(g);iconCache[k]=iconR.domElement.toDataURL()}const img=new Image();img.onload=()=>{const x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height)};img.src=iconCache[k]}
+
+/* ================= update ================= */
+let dayT=.3,dayL=1;const cD=new THREE.Color(0x8fd4f5),cN=new THREE.Color(0x14204a),cS=new THREE.Color(0xffa98a);
+function sky(dt){dayT=(dayT+dt/360)%1;const el=Math.sin(dayT*PI*2);dayL=sm(-.15,.25,el);const dusk=Math.max(0,1-Math.abs(el)/.2)*.5;skyC.copy(cN).lerp(cD,dayL).lerp(cS,dusk);scene.fog.color.copy(skyC);hemi.intensity=.3+.5*dayL;sun.intensity=dayL>.05?.25+.85*dayL:.25;sun.color.setHex(dayL>.1?0xfff2d6:0xa9b8ff);
+ water.material.color.setHex(dayL>.4?0x3fb4e0:0x1c4f7a);scene.traverse&&0;$('#clock').textContent=dayL>.5?'☀️ Day':dayL>.15?'🌅 Evening':'🌙 Night';
+ const night=dayL<.2;if(night&&MOON.length<6&&Math.random()<dt*.5){const cand=PL.filter(p=>(p.kind==='tree'||p.kind==='palm')&&S.open[biomeAt(p.x,p.z)]&&!MOON.some(m=>m.pl===p));if(cand.length){const pl=pick(cand),m=new THREE.Mesh(fruitGeo('moon'),fruitMat('moon'));m.scale.setScalar(FR.moon.s);m.position.set(pl.x,pl.y+3.6,pl.z+.0);scene.add(m);const l=new THREE.PointLight(0xc9b6ff,1,9);m.add(l);MOON.push({pl,mesh:m})}}
+ if(!night&&MOON.length&&Math.random()<dt*.3){const m=MOON.shift();scene.remove(m.mesh)}}
+function step(dt){
+ // movement
+ let f=0,s=0;if(keys.KeyW||keys.ArrowUp)f++;if(keys.KeyS||keys.ArrowDown)f--;if(keys.KeyA||keys.ArrowLeft)s--;if(keys.KeyD||keys.ArrowRight)s++;f-=joy.y;s+=joy.x;const ml=Math.hypot(f,s);if(ml>1){f/=ml;s/=ml}
+ const spd=6.5*(1+.1*S.up.boots)*((keys.ShiftLeft||keys.ShiftRight)?1.45:1)*(P.p.y<.2?.55:1);
+ const mx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*spd,mz=(-Math.cos(yaw)*f-Math.sin(yaw)*s)*spd;
+ P.p.x+=mx*dt;P.p.z+=mz*dt;
+ for(const c of COLS){const dx=P.p.x-c.x,dz=P.p.z-c.z,rr=c.r+.45;if(dx>rr||dx<-rr||dz>rr||dz<-rr)continue;const d=Math.hypot(dx,dz);if(d<rr&&d>0){P.p.x=c.x+dx/d*rr;P.p.z=c.z+dz/d*rr}}
+ const gh=Math.max(H(P.p.x,P.p.z),-.6);if(H(P.p.x,P.p.z)<-2.2||Math.hypot(P.p.x,P.p.z)>238){P.p.copy(lastSafe)}
+ const b=biomeAt(P.p.x,P.p.z);if(!S.open[b]){P.p.x=lastSafe.x;P.p.z=lastSafe.z;if(!step.w||clock-step.w>3){step.w=clock;toast(`🔒 ${BIOMES[b].n} is locked. Unlock it at its gate for ${BIOMES[b].cost} coins.`)}}else lastSafe.copy(P.p);
+ if(jumpQ&&P.ground){P.vy=8;P.ground=false}jumpQ=false;P.vy-=22*dt;P.p.y+=P.vy*dt;const g2=Math.max(H(P.p.x,P.p.z),-.6);if(P.p.y<=g2){P.p.y=g2;P.vy=0;P.ground=true}
+ if(b!==curB&&S.open[b]){curB=b;const el=$('#biome');el.textContent=BIOMES[b].n;el.classList.add('on');clearTimeout(biomeT);biomeT=setTimeout(()=>el.classList.remove('on'),2400)}
+ // avatar
+ PG.position.copy(P.p);const hs=Math.hypot(mx,mz);if(hs>.3){let d=Math.atan2(mx,mz)-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*Math.min(1,dt*10)}PG.rotation.y=P.yaw;P.walk+=dt*hs*1.6;const sw2=Math.sin(P.walk)*Math.min(1,hs/4)*.7;
+ const u=PG.userData;u.legs[0].rotation.x=sw2;u.legs[1].rotation.x=-sw2;u.arms[0].rotation.x=-sw2;u.arms[1].rotation.x=sw2;if(P.act>0){P.act-=dt;u.arms[0].rotation.x=u.arms[1].rotation.x=-2.6+Math.sin(P.act*30)*.3}
+ // interaction
+ near=interactTarget();const ht=$('#hint');if(near){ht.innerHTML=coarse?near.txt.replace('<b>E</b>','<b>Action:</b>'):near.txt;ht.classList.remove('hide')}else ht.classList.add('hide');if(actQ){actQ=false;act()}
+ // regrow
+ for(const pl of PL){if(pl.shake>0){pl.shake-=dt}for(const sl of pl.slots)if(!sl.on){sl.t-=dt;if(sl.t<=0){sl.on=1;refreshTree(pl.type)}}}
+ // ground fruit
+ const mag=1.6+.7*S.up.magnet;
+ for(let i=GROUND.length-1;i>=0;i--){const g=GROUND[i];g.t+=dt;if(!g.rest){g.vel.y-=20*dt;g.pos.addScaledVector(g.vel,dt);const gy=Math.max(H(g.pos.x,g.pos.z),-.4)+FR[g.k].s*.8;if(g.pos.y<=gy){g.pos.y=gy;if(Math.abs(g.vel.y)>3){g.vel.y*=-.35;g.vel.x*=.6;g.vel.z*=.6}else{g.rest=true;g.vel.set(0,0,0)}}}
+  const d=Math.hypot(g.pos.x-P.p.x,g.pos.z-P.p.z);if(g.t>.5&&d<mag&&Math.abs(g.pos.y-P.p.y-1)<3&&bagN()<cap()){g.pos.lerp(vv.set(P.p.x,P.p.y+1.4,P.p.z),Math.min(1,dt*10));g.rest=false;if(d<.7){collect(g);continue}}
+  if(g.t>90){removeG(g);continue}
+  const f2=FM[g.k];setInst(f2.gA,f2.gB,g.slot,g.pos,g.rot+(g.rest?0:g.t*6),f2.s);f2.gA.instanceMatrix.needsUpdate=true;if(f2.gB)f2.gB.instanceMatrix.needsUpdate=true;if(g.sprite)g.sprite.position.set(g.pos.x,g.pos.y+.2+Math.sin(clock*4)*.1,g.pos.z)}
+ // bird
+ if(S.up.bird){bird.visible=true;P.bt-=dt;let tgt=null;if(!P.btg||!GROUND.includes(P.btg)){if(P.bt<=0){P.bt=1.1;let bd=7;for(const g of GROUND){const d=Math.hypot(g.pos.x-P.p.x,g.pos.z-P.p.z);if(d<bd&&g.rest){bd=d;tgt=g}}P.btg=tgt}}tgt=P.btg;
+  const home=vv.set(P.p.x+Math.cos(clock)*1.2,P.p.y+2.6+Math.sin(clock*3)*.2,P.p.z+Math.sin(clock)*1.2);const dest=tgt?tgt.pos:home;bird.position.lerp(dest,Math.min(1,dt*(tgt?4:3)));bird.lookAt(dest.x,bird.position.y,dest.z);bird.children.forEach(c=>{if(c.userData.w)c.rotation.z=Math.sin(clock*60)*.6*c.userData.w});
+  if(tgt&&bird.position.distanceTo(tgt.pos)<.6){if(!collect(tgt))P.btg=null;P.btg=null}}
+ // tree shake visuals via canopy? skip. npcs bob
+ npcG.forEach((g,i)=>g.children[0].scale.y=1.15+Math.sin(clock*3+i)*.04)}
+function camUpdate(dt){if(clock-lastDrag>2&&mode==='play'){const hs=Math.hypot(keys.KeyW?1:0,joy.y);if(hs>0){let d=(P.yaw+PI)-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));yaw+=d*Math.min(1,dt*.8)}}
+ const dd=camD;const t=vv.set(P.p.x+Math.sin(yaw)*Math.cos(pitch)*dd,P.p.y+1.6+Math.sin(pitch)*dd,P.p.z+Math.cos(yaw)*Math.cos(pitch)*dd);const gh=Math.max(H(t.x,t.z),0)+1.2;if(t.y<gh)t.y=gh;cam.position.lerp(t,1-Math.exp(-dt*8));cam.lookAt(P.p.x,P.p.y+1.6,P.p.z)}
+const mini=$('#mini'),mc=mini.getContext('2d'),mapImg=document.createElement('canvas');mapImg.width=mapImg.height=132;
+{const g=mapImg.getContext('2d'),cl=['#7ccf5a','#3f8f3a','#e6d29a','#d9844a','#eef4fb'];for(let y=0;y<132;y+=2)for(let x=0;x<132;x+=2){const wx=(x/132-.5)*500,wz=(y/132-.5)*500;g.fillStyle=H(wx,wz)<.3?'#3fb4e0':cl[biomeAt(wx,wz)];g.fillRect(x,y,2,2)}g.fillStyle='#c0442f';g.beginPath();g.arc(66,66,4,0,7);g.fill()}
+function drawMini(){mc.clearRect(0,0,132,132);mc.drawImage(mapImg,0,0);for(const gt of GATES){if(S.open[gt.b])continue;mc.fillStyle='#2a3320';mc.font='11px sans-serif';mc.fillText('🔒',(gt.x/500+.5)*132-6,(gt.z/500+.5)*132+4)}
+ for(const m of MOON){mc.fillStyle='#c9b6ff';mc.beginPath();mc.arc((m.pl.x/500+.5)*132,(m.pl.z/500+.5)*132,3,0,7);mc.fill()}
+ const x=(P.p.x/500+.5)*132,y=(P.p.z/500+.5)*132;mc.save();mc.translate(x,y);mc.rotate(-P.yaw+PI);mc.fillStyle='#e8344a';mc.strokeStyle='#fff';mc.lineWidth=2;mc.beginPath();mc.moveTo(0,-7);mc.lineTo(5,5);mc.lineTo(-5,5);mc.closePath();mc.fill();mc.stroke();mc.restore()}
+let lastT=performance.now();
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.05,(t-lastT)/1000);lastT=t;clock+=dt;sky(dt);
+ if(mode==='play'&&!panelKind){step(dt);if(keys.KeyQ)yaw+=dt*2;camUpdate(dt);drawMini()}
+ else if(mode==='title'){const a=clock*.05;cam.position.set(Math.sin(a)*40,22,Math.cos(a)*40);cam.lookAt(0,4,0)}
+ for(const m of MOON)m.mesh.rotation.y+=dt;water.position.y=Math.sin(clock*.8)*.08;
+ sun.position.copy(P.p).add(vv.set(Math.cos(dayT*PI*2)*60,Math.max(30,Math.abs(Math.sin(dayT*PI*2))*120),40));sun.target.position.copy(P.p);sun.target.updateMatrixWorld();
+ ren.render(scene,cam)}
+$('#bPlay').addEventListener('click',()=>{mode='play';$('#title').classList.add('hide');$('#hud').classList.remove('hide');$('#touch').classList.toggle('hide',!coarse);SFX.done();yaw=0;fillOrders();if(!S.seenIntro){S.seenIntro=1;save();setTimeout(()=>toast('🌳 Walk up to a fruit tree and press <b>E</b> to shake it!'),600);setTimeout(()=>toast('🍎 Sell fruit at the <b>Fruit Market</b> in the village.'),4200)}});
+refreshGates();updHUD();bird.visible=!!S.up.bird;bird.position.copy(P.p);
+$('#bPlay').disabled=false;$('#bPlay').textContent='Start foraging';
+window.__ff={P,PL,S,act,get near(){return near},GROUND,FM,step,sellAll,openPanel,MOON,set dayT(v){dayT=v}};
+requestAnimationFrame(frame);
+}
+</script>
+</body></html>

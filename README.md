@@ -39,3 +39,8 @@ An original first-person Christmas duel game in the `snowdown` folder: Ranked 1v
 An original spooky-cute Christmas floor-crawler in the `tinsel-tower` folder: pick a toy toon, wind music boxes with skill checks while Frostbitten toys hunt you, ride the elevator deeper, shop between floors, research monsters and unlock new toons.
 
 **Play:** open `tinsel-tower/index.html` in a browser, or visit `/rollabout/tinsel-tower/` on the GitHub Pages site if it's enabled.
+
+## Fruit Forager (3D foraging)
+A cozy 3D island game in the `fruit-forager` folder: shake trees and pick bushes across 5 lands, find 18 fruits (plus shiny ones and night-only Moonfruit), sell at the market, fill villager orders, buy upgrades and a hummingbird helper, and complete the fruit journal.
+
+**Play:** open `fruit-forager/index.html` in a browser, or visit `/rollabout/fruit-forager/` on the GitHub Pages site if it's enabled.
