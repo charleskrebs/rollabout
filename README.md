@@ -29,3 +29,8 @@ A separate Christmas game lives in the `snowball-roll` folder: roll a snowball t
 An original Christmas factory game in the `toy-factory` folder: build conveyor belts, cutters, assemblers, paint booths and gift wrappers to turn wood, metal and yarn into toys, fill Santa's orders, and count down to Christmas.
 
 **Play:** open `toy-factory/index.html` in a browser, or visit `/rollabout/toy-factory/` on the GitHub Pages site if it's enabled.
+
+## Snowdown (Christmas duels)
+An original first-person Christmas duel game in the `snowdown` folder: Ranked 1v1 and 2v2 snowball fights against bots across three arenas, with 10 weapons, ranks, levels and present crates full of weapon skins.
+
+**Play:** open `snowdown/index.html` in a browser, or visit `/rollabout/snowdown/` on the GitHub Pages site if it's enabled.
