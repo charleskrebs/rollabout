@@ -44,3 +44,8 @@ An original spooky-cute Christmas floor-crawler in the `tinsel-tower` folder: pi
 A cozy 3D island game in the `fruit-forager` folder: shake trees and pick bushes across 5 lands, find 18 fruits (plus shiny ones and night-only Moonfruit), sell at the market, fill villager orders, buy upgrades and a hummingbird helper, and complete the fruit journal.
 
 **Play:** open `fruit-forager/index.html` in a browser, or visit `/rollabout/fruit-forager/` on the GitHub Pages site if it's enabled.
+
+## Apex Strikers (3D soccer)
+An original 3D anime-style 4v4 soccer game in the `apex-strikers` folder: dribble, pass, tackle and shoot against bots, use style moves and FLOW mode, spin for rare styles and climb the ranked tiers.
+
+**Play:** open `apex-strikers/index.html` in a browser, or visit `/rollabout/apex-strikers/` on the GitHub Pages site if it's enabled.
