@@ -19,3 +19,8 @@ WASD to roll · Space to jump · E to interact · Arrow keys or drag to move the
 
 ## Credits
 By Kevin Luong, Isaac Krebs, and Claude Opus 5.5
+
+## Snowball Roll (Christmas game)
+A separate Christmas game lives in the `snowball-roll` folder: roll a snowball that grows as it picks up snow, collect candy canes and gingerbread cookies, jump through wreath hoops, race rival snowballs, and play 5 minigames.
+
+**Play:** open `snowball-roll/index.html` in a browser, or visit `/rollabout/snowball-roll/` on the GitHub Pages site if it's enabled.
