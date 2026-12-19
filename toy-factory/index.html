@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toy Factory Tycoon</title>
+<meta name="claude:search" content="Toy Factory Tycoon is a Christmas factory-building browser game. Place crates, conveyor belts, cutters, assemblers, paint booths and gift wrappers to turn wood, metal and yarn into toy trains, teddy bears, robots and more, then load them onto the sleigh for coins. Fill Santa's orders, buy upgrades and count down the days to Christmas Eve, like a cozy automation or idle tycoon game.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#c8202f;--red2:#8f1420;--pine:#1f6b45;--gold:#ffc83d;--wood:#f1d9b0;--ink:#2a1a12;--card:#fff8ec}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--red);color:var(--ink);font:16px/1.4 'Baloo 2',system-ui,sans-serif;overflow:hidden}
+button{font:inherit;font-weight:700;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:8px 14px;color:inherit}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#app{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr) 320px;grid-template-areas:"top top" "floor side" "bar side"}
+header{grid-area:top;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;color:#fff;background:var(--red);border-bottom:6px solid var(--pine);position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-14px;height:10px;background:radial-gradient(circle,#ffc83d 3px,transparent 4px) 0 0/34px 10px,radial-gradient(circle,#5bc0ff 3px,transparent 4px) 17px 0/34px 10px;pointer-events:none;z-index:2}
+header h1{font-size:30px;line-height:1.05;margin:0 auto 0 0;font-weight:800;letter-spacing:.3px}
+.st{background:rgba(0,0,0,.22);border-radius:999px;padding:4px 14px;font-weight:700;white-space:nowrap}
+.st b{color:var(--gold)}
+#floor{grid-area:floor;position:relative;background:#7a4a2c;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#tip{position:absolute;left:12px;bottom:12px;right:12px;max-width:560px;background:rgba(255,248,236,.95);border-radius:14px;padding:8px 14px;font-weight:500;box-shadow:0 6px 18px rgba(0,0,0,.25);pointer-events:none}
+#toasts{position:absolute;top:22px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:min(92%,420px)}
+.toast{background:#fff;border-radius:14px;padding:6px 14px;font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.25);text-align:center;transition:opacity .4s}
+.toast.gold{background:var(--gold)}.toast.out{opacity:0}
+#bar{grid-area:bar;display:flex;gap:8px;overflow-x:auto;padding:10px 12px;background:var(--pine);scroll-snap-type:x proximity}
+.tool{flex:none;display:flex;flex-direction:column;align-items:center;gap:0;background:#fff8ec;border:3px solid transparent;min-width:84px;padding:6px 8px;line-height:1.15;scroll-snap-align:start}
+.tool .ic{font-size:26px}
+.tool small{font-weight:600;font-size:13px;color:#6b4a35}
+.tool.on{border-color:var(--gold);background:#fff1c9}
+.tool.poor small{color:var(--red)}
+#rot{background:var(--gold)}
+</style>
+<div id="app">
+<header>
+  <h1>Toy Factory Tycoon</h1>
+  <span class="st">Coins <b id="sCoins">0</b></span>
+  <span class="st"><b id="sRate">0</b>/sec</span>
+  <span class="st">Toys <b id="sToys">0</b></span>
+  <span class="st" id="sDay">Dec 1</span>
+</header>
+<div id="floor"><canvas id="cv"></canvas><div id="toasts"></div><div id="tip">Loading the workshop…</div></div>
+<div id="bar" role="toolbar" aria-label="Build tools"></div>
+
+<style>
+aside{grid-area:side;background:var(--card);border-left:6px solid var(--pine);overflow:auto;padding:14px}
+aside h2{margin:4px 0 6px;font-size:24px;line-height:1.1;color:var(--red)}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+.tabs button{flex:1;background:#f1e2c8;font-size:15px;padding:6px}
+.tabs .on{background:var(--red);color:#fff}
+.ord{background:#fff;border:2px solid #ecd9b8;border-radius:14px;padding:10px;margin-bottom:8px}
+.ord .top{display:flex;justify-content:space-between;gap:6px;font-weight:700}
+.prog{height:12px;border-radius:99px;background:#f1e2c8;overflow:hidden;margin:6px 0 2px}
+.prog i{display:block;height:100%;background:var(--pine);border-radius:99px}
+.ord small,.up small{color:#6b4a35}
+.up{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;background:#fff;border:2px solid #ecd9b8;border-radius:14px;padding:10px;margin-bottom:8px}
+.up button{background:var(--pine);color:#fff}
+.up button:disabled{background:#cdbfa8;color:#fff;cursor:default}
+.rec{display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:10px;background:#fff;margin-bottom:6px;font-weight:600;flex-wrap:wrap}
+.rec span{font-size:22px}
+.rows{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-weight:600}
+.rows b{color:var(--red)}
+#side .btn2{background:#f1e2c8;width:100%;margin-top:10px}
+@media (max-width:820px){#tip{font-size:14px;padding:6px 10px;bottom:6px;left:6px;right:6px}#app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto 38vh;grid-template-areas:"top" "floor" "bar" "side"}aside{border-left:0;border-top:6px solid var(--pine)}header h1{font-size:22px}.st{font-size:14px;padding:2px 10px}}
+</style>
+<aside id="side">
+  <div class="tabs" role="tablist"><button data-tab="orders" class="on">Orders</button><button data-tab="ups">Upgrades</button><button data-tab="guide">Recipes</button></div>
+  <div id="pane"></div>
+</aside>
+</div>
+
+<style>
+#modal{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:rgba(40,10,10,.55);padding:16px}
+#modal .card{background:var(--card);border-radius:24px;padding:24px;width:min(460px,100%);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4);border:6px solid var(--gold)}
+#modal h2{font-size:40px;line-height:1.05;margin:0 0 6px;color:var(--red)}
+#modal .stars{font-size:44px;letter-spacing:6px}
+#modal button{background:var(--red);color:#fff;margin:6px}
+</style>
+<div id="modal" class="hide"><div class="card" id="mcard"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+/* ---------- data ---------- */
+const IT={
+ wood:{e:'🪵',v:1,n:'Wood'},metal:{e:'🔩',v:3,n:'Metal'},yarn:{e:'🧶',v:4,n:'Yarn'},
+ blocks:{e:'🧱',v:4,n:'Wood blocks'},gears:{e:'⚙️',v:8,n:'Gears'},fluff:{e:'☁️',v:9,n:'Fluff'},
+ horse:{e:'🐴',v:20,n:'Rocking horse',toy:1},train:{e:'🚂',v:30,n:'Toy train',toy:1},kite:{e:'🪁',v:32,n:'Kite',toy:1},
+ teddy:{e:'🧸',v:36,n:'Teddy bear',toy:1},robot:{e:'🤖',v:48,n:'Robot',toy:1},rocket:{e:'🚀',v:60,n:'Toy rocket',toy:1}};
+const CUT={wood:'blocks',metal:'gears',yarn:'fluff'};
+const RECIPES=[['horse',['blocks','blocks']],['train',['blocks','gears']],['kite',['blocks','fluff']],['teddy',['fluff','fluff']],['robot',['gears','gears']],['rocket',['gears','fluff']]];
+const TOYS=RECIPES.map(r=>r[0]);
+const B={
+ hand:{n:'Rotate',e:'🔄',c:0,tip:'Tap a building to turn it. Right-click (or use Remove) to take it away.'},
+ belt:{n:'Conveyor',e:'➡️',c:5,tip:'Drag to lay a line of conveyor belts. They carry items forward.'},
+ wood:{n:'Wood crate',e:'🪵',c:40,res:'wood',tip:'Pops out wood toward its arrow.'},
+ metal:{n:'Metal crate',e:'🔩',c:160,res:'metal',tip:'Pops out metal toward its arrow.'},
+ yarn:{n:'Yarn crate',e:'🧶',c:320,res:'yarn',tip:'Pops out yarn toward its arrow.'},
+ cutter:{n:'Cutter',e:'🪚',c:80,tip:'Turns wood into blocks, metal into gears and yarn into fluff.'},
+ asm:{n:'Assembler',e:'🔧',c:220,tip:'Takes 2 parts and builds a toy. Check the Recipes tab!'},
+ paint:{n:'Paint booth',e:'🎨',c:400,tip:'Paints a toy. Painted toys sell for 1.5×.'},
+ wrap:{n:'Gift wrapper',e:'🎀',c:700,tip:'Wraps a toy as a gift. Wrapped toys sell for 2×.'},
+ sleigh:{n:'Sleigh dock',e:'🛷',c:100,tip:'Load anything here to send it off and get coins.'},
+ del:{n:'Remove',e:'🗑️',c:0,tip:'Tap a building to remove it and get half its price back.'}};
+const TOOLS=['hand','belt','wood','cutter','asm','sleigh','metal','yarn','paint','wrap','del'];
+const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
+const UPS={
+ belt:{n:'Faster belts',d:'Items ride the conveyors faster.',base:120,mul:2,max:6},
+ crate:{n:'Bigger crates',d:'Crates pop out items more often.',base:150,mul:2,max:6},
+ mach:{n:'Elf helpers',d:'Machines work faster.',base:200,mul:2.1,max:6},
+ spirit:{n:'Christmas spirit',d:'Every item sells for 15% more per level.',base:300,mul:2.2,max:8},
+ size:{n:'Bigger workshop',d:'Adds more floor space.',base:600,mul:3,max:4}};
+const DAYLEN=90,MAXC=20,MAXR=13;
+
+/* ---------- state ---------- */
+const KEY='toyfactory_v1';
+let S=null;
+function fresh(){const s={coins:120,toys:0,made:{},sold:0,t:0,ups:{belt:0,crate:0,mach:0,spirit:0,size:0},tiles:[],orders:[],done:0,xmas:0,tipsSeen:0};
+ const y=3;s.tiles.push({x:1,y,k:'wood',d:0});for(let x=2;x<5;x++)s.tiles.push({x,y,k:'belt',d:0});s.tiles.push({x:5,y,k:'cutter',d:0});for(let x=6;x<9;x++)s.tiles.push({x,y,k:'belt',d:0});s.tiles.push({x:9,y,k:'sleigh',d:0});return s}
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(!S||!S.tiles)S=fresh();
+S.ups=Object.assign({belt:0,crate:0,mach:0,spirit:0,size:0},S.ups);S.made=S.made||{};S.orders=S.orders||[];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{tiles:[...G.values()].map(t=>({x:t.x,y:t.y,k:t.k,d:t.d}))})))}catch(e){}};
+const cols=()=>12+S.ups.size*2,rows=()=>8+S.ups.size;
+const G=new Map(),key=(x,y)=>x+','+y,at=(x,y)=>G.get(key(x,y));
+function mk(x,y,k,d){const t={x,y,k,d,item:null,prog:0,busy:null,out:null,buf:[],time:0,anim:0};G.set(key(x,y),t);return t}
+S.tiles.forEach(t=>mk(t.x,t.y,t.k,t.d));
+
+/* ---------- rules ---------- */
+const beltSpd=()=>1.3+.35*S.ups.belt, crateInt=()=>2.4*Math.pow(.8,S.ups.crate), machT=()=>1.7*Math.pow(.84,S.ups.mach), spiritMul=()=>1+.15*S.ups.spirit;
+const value=it=>Math.round(IT[it.t].v*(it.p?1.5:1)*(it.w?2:1)*spiritMul());
+function fits(list,b){const r=list.slice();for(const x of b){const i=r.indexOf(x);if(i<0)return false;r.splice(i,1)}return true}
+function accepts(t,it,fromDir){if(!t)return false;
+ switch(t.k){case'belt':return !t.item&&!(t.d===(fromDir+2)%4);
+ case'sleigh':return true;
+ case'cutter':return !t.busy&&!t.out&&!!CUT[it.t];
+ case'asm':{if(t.busy||t.out||t.buf.length>=2)return false;const b=[...t.buf.map(i=>i.t),it.t];return RECIPES.some(r=>fits(r[1],b))}
+ case'paint':return !t.busy&&!t.out&&!!IT[it.t].toy&&!it.p;
+ case'wrap':return !t.busy&&!t.out&&!!IT[it.t].toy&&!it.w}return false}
+function give(t,it){switch(t.k){
+ case'belt':t.item=it;t.prog=0;break;
+ case'sleigh':sell(t,it);break;
+ case'cutter':t.busy={t:CUT[it.t]};t.time=machT();break;
+ case'asm':{t.buf.push(it);if(t.buf.length===2){const b=t.buf.map(i=>i.t),r=RECIPES.find(r=>fits(r[1],b));t.busy={t:r[0]};t.buf=[];t.time=machT()*1.4}break}
+ case'paint':t.busy=Object.assign({},it,{p:1});t.time=machT();break;
+ case'wrap':t.busy=Object.assign({},it,{w:1});t.time=machT()*1.2;break}}
+function push(t,it){const[dx,dy]=DIRS[t.d],n=at(t.x+dx,t.y+dy);if(n&&accepts(n,it,t.d)){give(n,it);return true}return false}
+
+/* ---------- money & orders ---------- */
+const floats=[];let earned=[];
+function sell(t,it){const v=value(it);S.coins+=v;earned.push([S.t,v]);floats.push({x:t.x,y:t.y,txt:'+'+v,a:0});t.anim=.35;S.sold++;
+ if(IT[it.t].toy){S.toys++;S.made[it.t]=(S.made[it.t]||0)+1;for(const o of S.orders){if(o.have<o.need&&o.t===it.t&&(!o.w||it.w)&&(!o.p||it.p)){o.have++;if(o.have>=o.need){S.coins+=o.r;toast(`Order done! +${o.r} coins`,'gold');S.done++;setTimeout(()=>{S.orders=S.orders.filter(x=>x!==o);fillOrders();renderSide()},1200)}break}}renderSideSoon()}}
+function unlockedToys(){const have=new Set([...G.values()].map(t=>t.k));const parts=['blocks'];if(have.has('metal')||S.done>=2)parts.push('gears');if(have.has('yarn')||S.done>=4)parts.push('fluff');return RECIPES.filter(r=>r[1].every(p=>parts.includes(p))).map(r=>r[0])}
+function fillOrders(){const pool=unlockedToys();while(S.orders.length<3){const used=S.orders.map(o=>o.t),fresh2=pool.filter(t=>!used.includes(t)),pk=fresh2.length?fresh2:pool,t=pk[Math.floor(Math.random()*pk.length)],lvl=S.done,need=4+Math.floor(Math.random()*4)+Math.floor(lvl*1.2),w=lvl>=6&&Math.random()<.35?1:0,p=!w&&lvl>=4&&Math.random()<.35?1:0;const r=Math.round(need*IT[t].v*(1.6+(w?1.5:0)+(p?.8:0))*(1+lvl*.06));S.orders.push({t,need,have:0,r,w,p,id:Math.random()})}}
+fillOrders();
+
+/* ---------- UI ---------- */
+function toast(h,c){const d=document.createElement('div');d.className='toast '+(c||'');d.innerHTML=h;$('#toasts').appendChild(d);while($('#toasts').children.length>3)$('#toasts').firstChild.remove();setTimeout(()=>d.classList.add('out'),2400);setTimeout(()=>d.remove(),2900)}
+let tool='belt',dir=0;
+function renderBar(){$('#bar').innerHTML=TOOLS.map(k=>{const b=B[k];return `<button class="tool ${k===tool?'on':''} ${b.c>S.coins?'poor':''}" data-t="${k}"><span class="ic">${b.e}</span>${b.n}<small>${b.c?b.c+' coins':'free'}</small></button>`}).join('')+`<button class="tool" id="rot" data-t="rotate"><span class="ic" style="display:inline-block;transform:rotate(${dir*90}deg)">➡️</span>Turn<small>R key</small></button>`}
+$('#bar').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;if(b.dataset.t==='rotate'){dir=(dir+1)%4}else{tool=b.dataset.t;setTip(B[tool].tip)}renderBar()});
+let tipT=0;function setTip(t){$('#tip').textContent=t;$('#tip').classList.remove('hide');clearTimeout(tipT);tipT=setTimeout(()=>$('#tip').classList.add('hide'),7000)}
+let tab='orders',sideT=0;
+function renderSideSoon(){if(!sideT)sideT=setTimeout(()=>{sideT=0;renderSide()},300)}
+function renderSide(){let h='';
+ if(tab==='orders'){h=`<h2>Santa's orders</h2>`+S.orders.map(o=>`<div class="ord"><div class="top"><span>${IT[o.t].e} ${o.need} ${IT[o.t].n}${o.need>1?'s':''}${o.w?' (wrapped)':o.p?' (painted)':''}</span><span>${o.have}/${o.need}</span></div><div class="prog"><i style="width:${o.have/o.need*100}%"></i></div><small>Reward: ${o.r} coins</small></div>`).join('')+`<p><small>Orders done: ${S.done}. Harder orders unlock new parts and pay more.</small></p><h2>Workshop stats</h2><div class="rows">${TOYS.map(t=>`<span>${IT[t].e} ${IT[t].n}s made</span><b>${S.made[t]||0}</b>`).join('')}</div><button class="btn2" id="bReset">Start a new workshop</button>`}
+ if(tab==='ups'){h=`<h2>Upgrades</h2>`+Object.entries(UPS).map(([k,u])=>{const l=S.ups[k],c=Math.round(u.base*Math.pow(u.mul,l)),mx=l>=u.max;return `<div class="up"><div><b>${u.n}</b> <small>level ${l}/${u.max}</small><br><small>${u.d}</small></div><button data-up="${k}" ${mx||S.coins<c?'disabled':''}>${mx?'Max':c}</button></div>`}).join('')}
+ if(tab==='guide'){h=`<h2>Recipes</h2><p><small>Crate → Cutter → part. Two parts into an Assembler make a toy.</small></p>`+Object.entries(CUT).map(([a,b])=>`<div class="rec"><span>${IT[a].e}</span>→ 🪚 →<span>${IT[b].e}</span>${IT[b].n}</div>`).join('')+RECIPES.map(([t,p])=>`<div class="rec"><span>${IT[p[0]].e}</span>+<span>${IT[p[1]].e}</span>→<span>${IT[t].e}</span>${IT[t].n} <small>${IT[t].v} coins</small></div>`).join('')+`<p><small>🎨 Painted toys sell for 1.5×. 🎀 Wrapped toys sell for 2×. Do both for 3×!</small></p>`}
+ $('#pane').innerHTML=h}
+$('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;tab=b.dataset.tab;document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));renderSide()});
+$('#pane').addEventListener('click',e=>{const u=e.target.closest('[data-up]');if(u){const k=u.dataset.up,c=Math.round(UPS[k].base*Math.pow(UPS[k].mul,S.ups[k]));if(S.coins>=c){S.coins-=c;S.ups[k]++;toast(`${UPS[k].n} level ${S.ups[k]}!`,'gold');if(k==='size')resize();save();renderSide();renderBar()}}
+ if(e.target.id==='bReset')modal(`<h2>New workshop?</h2><p>This clears your factory, coins and upgrades.</p><button id="mYes">Yes, start over</button><button id="mNo" style="background:#6b4a35">Keep my workshop</button>`)});
+function modal(h){$('#mcard').innerHTML=h;$('#modal').classList.remove('hide')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='mYes'){S=fresh();G.clear();S.tiles.forEach(t=>mk(t.x,t.y,t.k,t.d));fillOrders();save();resize();renderSide();renderBar();$('#modal').classList.add('hide')}if(e.target.id==='mNo'||e.target.id==='mOk')$('#modal').classList.add('hide')});
+
+/* ---------- canvas ---------- */
+const cv=$('#cv'),g=cv.getContext('2d');let TS=40,OX=0,OY=0,DPR=1;
+function resize(){const r=$('#floor').getBoundingClientRect();DPR=Math.min(2,devicePixelRatio||1);cv.width=r.width*DPR;cv.height=r.height*DPR;TS=Math.floor(Math.min(r.width/(cols()+.6),r.height/(rows()+.6)));OX=Math.floor((r.width-TS*cols())/2);OY=Math.floor((r.height-TS*rows())/2)}
+new ResizeObserver(resize).observe($('#floor'));
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function emoji(e,x,y,s){g.font=`${s}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(e,x,y+s*.05)}
+function arrow(cx,cy,d,s,col){const[dx,dy]=DIRS[d];g.save();g.translate(cx+dx*s*.36,cy+dy*s*.36);g.rotate(d*Math.PI/2);g.fillStyle=col;g.beginPath();g.moveTo(s*.12,0);g.lineTo(-s*.06,-s*.11);g.lineTo(-s*.06,s*.11);g.closePath();g.fill();g.restore()}
+function drawItem(it,x,y,s){if(it.w){g.fillStyle='#e0262f';rr(x-s*.32,y-s*.32,s*.64,s*.64,s*.1);g.fill();g.fillStyle='#ffc83d';g.fillRect(x-s*.06,y-s*.32,s*.12,s*.64);g.fillRect(x-s*.32,y-s*.06,s*.64,s*.12);emoji(IT[it.t].e,x+s*.2,y-s*.22,s*.32);return}
+ if(it.p){const gr=g.createRadialGradient(x,y,0,x,y,s*.36);gr.addColorStop(0,'rgba(255,215,80,.9)');gr.addColorStop(1,'rgba(255,120,200,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,s*.36,0,7);g.fill()}
+ emoji(IT[it.t].e,x,y,s*.46)}
+const MC={cutter:'#7c8796',asm:'#3d7fd1',paint:'#b04fc4',wrap:'#e0262f'};
+let clock=0,hover=null;
+function draw(){const W=cv.width/DPR,H=cv.height/DPR;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle='#5e3720';g.fillRect(0,0,W,H);
+ // floor planks
+ for(let y=0;y<rows();y++)for(let x=0;x<cols();x++){g.fillStyle=(x+y)%2?'#f1d9b0':'#ead0a2';g.fillRect(OX+x*TS,OY+y*TS,TS,TS)}
+ g.strokeStyle='rgba(120,70,30,.18)';g.lineWidth=1;for(let x=0;x<=cols();x++){g.beginPath();g.moveTo(OX+x*TS+.5,OY);g.lineTo(OX+x*TS+.5,OY+rows()*TS);g.stroke()}for(let y=0;y<=rows();y++){g.beginPath();g.moveTo(OX,OY+y*TS+.5);g.lineTo(OX+cols()*TS,OY+y*TS+.5);g.stroke()}
+ // garland border
+ g.strokeStyle='#1f6b45';g.lineWidth=6;g.strokeRect(OX-3,OY-3,cols()*TS+6,rows()*TS+6);for(let i=0;i<(cols()+rows())*2;i++){const p=i/((cols()+rows())*2),L=(cols()+rows())*2*TS,d=p*L;let x,y;const w=cols()*TS,h=rows()*TS;if(d<w){x=OX+d;y=OY-3}else if(d<w+h){x=OX+w+3;y=OY+d-w}else if(d<2*w+h){x=OX+w-(d-w-h);y=OY+h+3}else{x=OX-3;y=OY+h-(d-2*w-h)}const on=((i+Math.floor(clock*2))%3)===0;g.fillStyle=['#e0262f','#ffc83d','#5bc0ff'][i%3];g.globalAlpha=on?1:.45;g.beginPath();g.arc(x,y,4,0,7);g.fill()}g.globalAlpha=1;
+ const s=TS;
+ // belts first
+ for(const t of G.values()){if(t.k!=='belt')continue;const x=OX+t.x*s,y=OY+t.y*s;g.fillStyle='#4a4f5a';rr(x+2,y+2,s-4,s-4,6);g.fill();g.save();rr(x+3,y+3,s-6,s-6,5);g.clip();g.translate(x+s/2,y+s/2);g.rotate(t.d*Math.PI/2);g.strokeStyle='#8c93a1';g.lineWidth=Math.max(2,s*.07);const off=(clock*beltSpd()*s)%(s/2.5);for(let k=-3;k<4;k++){const px=k*s/2.5+off;g.beginPath();g.moveTo(px-s*.1,-s*.22);g.lineTo(px+s*.06,0);g.lineTo(px-s*.1,s*.22);g.stroke()}g.restore()}
+ // buildings
+ for(const t of G.values()){if(t.k==='belt')continue;const x=OX+t.x*s,y=OY+t.y*s,cx=x+s/2,cy=y+s/2,bump=t.anim>0?Math.sin(t.anim*9)*s*.05:0;
+  if(B[t.k].res){g.fillStyle='#a86b3c';rr(x+3,y+3,s-6,s-6,5);g.fill();g.strokeStyle='#7a4a24';g.lineWidth=2;for(let k=1;k<3;k++){g.beginPath();g.moveTo(x+4,y+k*s/3);g.lineTo(x+s-4,y+k*s/3);g.stroke()}emoji(IT[B[t.k].res].e,cx,cy-bump,s*.5);arrow(cx,cy,t.d,s,'#fff')}
+  else if(t.k==='sleigh'){g.fillStyle='#ffe9b0';rr(x+2,y+2,s-4,s-4,8);g.fill();emoji('🛷',cx,cy-bump,s*.62);emoji('🦌',cx+s*.3,cy-s*.28,s*.26)}
+  else{g.fillStyle=MC[t.k];rr(x+3,y+3-bump,s-6,s-6,8);g.fill();g.fillStyle='rgba(255,255,255,.25)';rr(x+6,y+6-bump,s-12,s*.22,5);g.fill();emoji(B[t.k].e,cx,cy-bump-s*.04,s*.42);arrow(cx,cy,t.d,s,'#ffc83d');
+   if(t.busy){const p=1-t.time/((t.k==='asm'?1.4:t.k==='wrap'?1.2:1)*machT());g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+6,y+s-11,s-12,5);g.fillStyle='#ffc83d';g.fillRect(x+6,y+s-11,(s-12)*Math.max(0,Math.min(1,p)),5)}
+   if(t.k==='asm')t.buf.forEach((it,i)=>emoji(IT[it.t].e,x+s*.22+i*s*.56,y+s*.2,s*.24));
+   if(t.out)drawItem(t.out,cx+DIRS[t.d][0]*s*.3,cy+DIRS[t.d][1]*s*.3,s*.6)}}
+ // items on belts
+ for(const t of G.values()){if(t.k!=='belt'||!t.item)continue;const[dx,dy]=DIRS[t.d],p=t.prog-.5;drawItem(t.item,OX+t.x*s+s/2+dx*p*s,OY+t.y*s+s/2+dy*p*s,s*.8)}
+ // ghost
+ if(hover&&tool!=='hand'&&tool!=='del'&&!at(hover.x,hover.y)&&inGrid(hover.x,hover.y)){const x=OX+hover.x*s,y=OY+hover.y*s;g.globalAlpha=.5;g.fillStyle=B[tool].c>S.coins?'#e0262f':'#fff';rr(x+3,y+3,s-6,s-6,6);g.fill();emoji(B[tool].e,x+s/2,y+s/2,s*.45);if(tool!=='sleigh')arrow(x+s/2,y+s/2,dir,s,'#1f6b45');g.globalAlpha=1}
+ if(hover&&(tool==='del'||tool==='hand')&&at(hover.x,hover.y)){const x=OX+hover.x*s,y=OY+hover.y*s;g.strokeStyle=tool==='del'?'#e0262f':'#ffc83d';g.lineWidth=3;rr(x+2,y+2,s-4,s-4,6);g.stroke()}
+ // floats
+ g.font=`800 ${Math.max(14,s*.34)}px 'Baloo 2',sans-serif`;g.textAlign='center';for(const f of floats){g.globalAlpha=1-f.a;g.fillStyle='#1f6b45';g.strokeStyle='#fff';g.lineWidth=4;const fx=OX+f.x*s+s/2,fy=OY+f.y*s-f.a*s*.9;g.strokeText(f.txt,fx,fy);g.fillText(f.txt,fx,fy)}g.globalAlpha=1}
+
+/* ---------- input ---------- */
+const inGrid=(x,y)=>x>=0&&y>=0&&x<cols()&&y<rows();
+function tileFrom(e){const r=cv.getBoundingClientRect();return{x:Math.floor((e.clientX-r.left-OX)/TS),y:Math.floor((e.clientY-r.top-OY)/TS)}}
+function place(x,y,k,d){if(!inGrid(x,y)||at(x,y))return false;const c=B[k].c;if(S.coins<c){toast(`You need ${c-S.coins} more coins`);return false}S.coins-=c;mk(x,y,k,k==='sleigh'?0:d);return true}
+function remove(x,y){const t=at(x,y);if(!t)return;S.coins+=Math.floor(B[t.k].c/2);G.delete(key(x,y))}
+let dragging=false,last=null;
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{const p=tileFrom(e);hover=p;if(!inGrid(p.x,p.y))return;try{cv.setPointerCapture(e.pointerId)}catch(_){}
+ if(e.button===2||tool==='del'){remove(p.x,p.y);dragging=e.button!==2&&tool==='del';last=p;afterEdit();return}
+ const t=at(p.x,p.y);
+ if(tool==='hand'||(t&&t.k===tool)){if(t&&t.k!=='sleigh'){t.d=(t.d+1)%4;dir=t.d}afterEdit();return}
+ if(!t&&place(p.x,p.y,tool,dir)){afterEdit()}
+ if(tool==='belt'){dragging=true;last=p}});
+cv.addEventListener('pointermove',e=>{const p=tileFrom(e);hover=p;if(!dragging||!last||(p.x===last.x&&p.y===last.y))return;
+ if(tool==='del'){remove(p.x,p.y);last=p;afterEdit();return}
+ const dx=Math.sign(p.x-last.x),dy=Math.sign(p.y-last.y);const nx=last.x+(dx||0)*(dx?1:0),ny=last.y+(dx?0:dy);const d=dx===1?0:dx===-1?2:dy===1?1:3;
+ const lt=at(last.x,last.y);if(lt&&lt.k==='belt')lt.d=d;dir=d;if(!at(nx,ny))place(nx,ny,'belt',d);else{const n=at(nx,ny);if(n.k==='belt')n.d=d}last={x:nx,y:ny};afterEdit()});
+const up=()=>{dragging=false;last=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('pointerleave',()=>{hover=null});
+addEventListener('keydown',e=>{if(e.key==='r'||e.key==='R'){dir=(dir+1)%4;renderBar()}const n=parseInt(e.key);if(n>=1&&n<=9){tool=TOOLS[n];setTip(B[tool].tip);renderBar()}if(e.key==='Escape'){tool='hand';renderBar()}});
+function afterEdit(){renderBar();save();fillOrders();renderSideSoon()}
+
+/* ---------- loop ---------- */
+const TIPS=['Welcome to your toy workshop! Wood goes into the Cutter and comes out as blocks, then the Sleigh sells them.','Try it: put an Assembler before the Sleigh. Two wood blocks make a Rocking horse worth 20 coins!','Drag with the Conveyor tool to draw belts. Press R or Turn to change direction.','Fill Santa\'s orders on the right for big bonus coins.','Metal and Yarn crates unlock better toys like Robots and Teddy bears.','Paint booths and Gift wrappers make toys worth way more.'];
+let tipI=S.tipsSeen||0;function nextTip(){if(tipI<TIPS.length){setTip(TIPS[tipI]);tipI++;S.tipsSeen=tipI}}
+nextTip();setInterval(nextTip,14000);
+function step(dt){S.t+=dt;
+ for(const t of G.values()){if(t.anim>0)t.anim-=dt;
+  if(B[t.k].res){t.time-=dt;if(t.time<=0){if(push(t,{t:B[t.k].res}))t.time=crateInt();else t.time=.1}}
+  else if(t.k==='belt'){if(t.item){t.prog=Math.min(1,t.prog+beltSpd()*dt);if(t.prog>=1&&push(t,t.item))t.item=null}}
+  else if(t.k!=='sleigh'){if(t.busy){t.time-=dt;if(t.time<=0){t.out=t.busy;t.busy=null;t.anim=.3}}if(t.out&&push(t,t.out))t.out=null}}
+ for(let i=floats.length-1;i>=0;i--){floats[i].a+=dt*1.2;if(floats[i].a>=1)floats.splice(i,1)}
+ earned=earned.filter(e=>e[0]>S.t-10);
+ const day=Math.min(24,Math.floor(S.t/DAYLEN)+1);if(day>=24&&!S.xmas&&S.t>=24*DAYLEN){S.xmas=1;const st=S.toys>=1500?3:S.toys>=500?2:1;modal(`<h2>Merry Christmas!</h2><div class="stars">${'⭐'.repeat(st)}${'☆'.repeat(3-st)}</div><p>Santa's sleigh took off with <b>${S.toys}</b> toys from your workshop!</p><p>Your factory keeps running. Can you beat your record next year?</p><button id="mOk">Keep building</button>`)}
+}
+let lastT=performance.now(),saveT=0,uiT=0;
+function frame(t){requestAnimationFrame(frame);const dt=Math.min(.1,(t-lastT)/1000);lastT=t;clock+=dt;const n=Math.ceil(dt/.02);for(let i=0;i<n;i++)step(dt/n);draw();
+ uiT-=dt;if(uiT<=0){uiT=.25;$('#sCoins').textContent=Math.floor(S.coins).toLocaleString();$('#sRate').textContent=(earned.reduce((a,e)=>a+e[1],0)/10).toFixed(1);$('#sToys').textContent=S.toys.toLocaleString();const day=Math.floor(S.t/DAYLEN)+1;$('#sDay').textContent=S.xmas||day>24?'Christmas!':`Dec ${day} · ${25-day} days to go`;document.querySelectorAll('.tool').forEach(b=>{const k=b.dataset.t;if(B[k])b.classList.toggle('poor',B[k].c>S.coins)});if(tab==='ups')document.querySelectorAll('[data-up]').forEach(b=>{const k=b.dataset.up,c=Math.round(UPS[k].base*Math.pow(UPS[k].mul,S.ups[k]));b.disabled=S.ups[k]>=UPS[k].max||S.coins<c})}
+ saveT-=dt;if(saveT<=0){saveT=5;save()}}
+resize();renderBar();renderSide();requestAnimationFrame(frame);
+window.__tf={S,G,step,place,mk,at};
+}
+</script>
+</body></html>

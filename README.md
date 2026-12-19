@@ -24,3 +24,8 @@ By Kevin Luong, Isaac Krebs, and Claude Opus 5.5
 A separate Christmas game lives in the `snowball-roll` folder: roll a snowball that grows as it picks up snow, collect candy canes and gingerbread cookies, jump through wreath hoops, race rival snowballs, and play 5 minigames.
 
 **Play:** open `snowball-roll/index.html` in a browser, or visit `/rollabout/snowball-roll/` on the GitHub Pages site if it's enabled.
+
+## Toy Factory Tycoon (Christmas game)
+An original Christmas factory game in the `toy-factory` folder: build conveyor belts, cutters, assemblers, paint booths and gift wrappers to turn wood, metal and yarn into toys, fill Santa's orders, and count down to Christmas.
+
+**Play:** open `toy-factory/index.html` in a browser, or visit `/rollabout/toy-factory/` on the GitHub Pages site if it's enabled.
