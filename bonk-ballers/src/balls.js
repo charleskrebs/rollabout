@@ -39,6 +39,7 @@ const ACC={
  halo:(c)=>[[tor(.55,.09,8,24),c,[0,1.45,0],[1.45,0,0]]],
  lamp:(c,c2)=>[[cyl(.55,.72,.22,14),c,[0,.98,0]],[cyl(.36,.36,.55,12),c2,[0,1.32,0]],...[0,1,2,3].map(i=>[cyl(.05,.05,.6,6),c,[Math.sin(i*1.571+.78)*.42,1.34,Math.cos(i*1.571+.78)*.42]]),[cone(.6,.45,14),c,[0,1.8,0]],[sph(.1,8,6),c2,[0,2.06,0]]],
  pages:(c,c2)=>[...[...Array(7)].map((_,i)=>{const a=-1.05+i*.35;return[box(.05,.95,.8),i%2?c:'#dfe9f5',[Math.sin(a)*1.22,Math.cos(a)*1.22,-.05],[0,0,-a]]}),[cyl(.09,.09,1.5,6),'#ffc23d',[1.02,.35,.3],[.5,0,.55]],[cone(.09,.24,6),'#2b2f4a',[.56,1.06,.71],[.5,0,.55]],[cyl(.1,.1,.18,8),c2,[1.45,-.33,-.09],[.5,0,.55]]],
+ jaw:(c,c2)=>[[box(1.35,.42,.75,.12),c,[0,-.6,.72],[.15,0,0]],...[-.48,-.17,.17,.48].map((x,i)=>[cone(i%3?.1:.15,i%3?.26:.42,5),c2,[x,-.3+(i%3?0:.06),1.0]]),...[-1,1].flatMap(s=>[[box(.5,.5,.6,.1),c,[s*.95,.3,-.1],[0,0,s*.4]],[box(.4,.4,.5,.1),c,[s*.8,-.55,-.45],[0,0,s*.7]]])],
  wings:(c)=>[-1,1].flatMap(s=>[0,1,2].map(i=>[cone(.2,1.1-i*.2,4),c,[s*(1.35-i*.08),.45-i*.35,-.35],[0,0,-s*(.9+i*.35)],[1,1,.4]])),
 };
 
@@ -100,6 +101,7 @@ export const BALLS=[
  b('nulla','Nulla','#1a1030','stars','#b98cff',['#ff5ae0','glow','fang','#060312'],[['disk','#ff7ae0','#7a5cff']],118,5.56,1.02,['drain'],'BLACK HOLE','Opens a black hole that sucks them in',{boss:1,white:1}),
  b('lumo','Lumo','#ffffff','stripes','#ff4a5a',['#ffb52a','star','grin'],[['lamp','#2b3358','#ffe23f']],108,6.5,1.02,['laser'],'MEGA BEAM','Charges up, then blasts a giant laser that follows them',{ladder:5}),
  b('flipp','Flipp','#fffaf0','lined','#9cc8f2',['#2a6adf','cool','grin','#1f2547'],[['pages','#ffffff','#ff6a8a']],98,5.4,1.16,['flip'],'PAGE TURNER','Draws its path, zooms through it, and traps them flat on a page',{prize:19}),
+ b('grumble','Grumble','#767d92','cracks','#5dffb0',['#5dffb0','glow','none','#141826'],[['crown','#ffd23f','#ff3a5a'],['jaw','#565c70','#fff3d8']],132,4.9,.86,['tough'],'CHOMP','Swallows them whole, then spits them into a wall',{raid:1,white:1}),
  b('blazer','Blazer','#ff3a2a','swirl','#ffe23f',['#ffe23f','hero','grin'],[['flame','#ff7a1a','#fff0a0'],['band','#1b1030']],108,4.17,1.1,['comeback','burn'],'INFERNO SEND','Two flaming rocket hits in a row',{mix:['rokko','cinder']}),
  b('kabo','Kaboingo','#ff8ad0','spots','#ffe23f',['#ff3a8a','star','open'],[['fuse','#8be84a','#ffe23f'],['antenna','#8a2a6a','#8be84a']],104,7.8,1.22,['bouncy','boomer'],'CHAIN REACTION','Every single bounce EXPLODES',{mix:['boingo','fuse']}),
  b('geo','Geodon','#6a6478','facets','#b06aff',['#d08aff','angry','zig'],[['crystals','#b06aff','#ff8ae8'],['horns','#d8d0ea']],126,3.93,.92,['tough','reflect'],'DIAMOND DROP','Slams down and crystals fly out',{mix:['pebb','shard']}),
