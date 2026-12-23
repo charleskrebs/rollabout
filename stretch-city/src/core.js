@@ -11,7 +11,8 @@ export function rng(seed){let s=seed*2654435761>>>0||1;return()=>{s^=s<<13;s>>>=
 export const store={get(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ---------- renderer ---------- */
-export const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+const mkR=()=>{try{return new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){const s=document.querySelector('#screen');s.className='on solid';s.innerHTML='<h2>3D is turned off</h2><p>This game needs 3D graphics (WebGL). Try Chrome or Edge, or turn on graphics acceleration in your browser settings, then reload.</p>';throw e}};
+export const renderer=mkR();
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
 export const scene=new T.Scene();
