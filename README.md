@@ -84,3 +84,10 @@ An original wobbly ragdoll sandbox in the `jelly-jail` folder: survive the daily
 **Play:** open `jelly-jail/index.html` in a browser, or visit `/rollabout/jelly-jail/` on the GitHub Pages site if it's enabled.
 
 **Credits:** By Isaac Krebs and Claude Opus 5.6
+
+## Mega Mutant (evolution game)
+An original evolution game in the `mega-mutant` folder: start as a loose bit of DNA, eat, pick mutations that actually grow on your body, beat 6 bosses, and evolve from DNA to cell, fish, critter, beast and finally a giant mutant smashing a city full of robots.
+
+**Play:** open `mega-mutant/index.html` in a browser, or visit `/rollabout/mega-mutant/` on the GitHub Pages site if it's enabled.
+
+**Credits:** By Isaac Krebs and Claude Opus 5.6
