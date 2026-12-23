@@ -49,3 +49,17 @@ A cozy 3D island game in the `fruit-forager` folder: shake trees and pick bushes
 An original 3D anime-style 4v4 soccer game in the `apex-strikers` folder: dribble, pass, tackle and shoot against bots, use style moves and FLOW mode, spin for rare styles and climb the ranked tiers.
 
 **Play:** open `apex-strikers/index.html` in a browser, or visit `/rollabout/apex-strikers/` on the GitHub Pages site if it's enabled.
+
+## Rubber Rush (stretchy brawler)
+An original first-person brawler in the `rubber-rush` folder: your arms are rubber and goons run straight at you. Stretch-punch, wind up giant punches, swing goons around and balloon-block through 15 waves and 3 bosses, then go endless.
+
+**Play:** open `rubber-rush/index.html` in a browser, or visit `/rollabout/rubber-rush/` on the GitHub Pages site if it's enabled.
+
+**Credits:** By Isaac Krebs and Claude Opus 5.6
+
+## Stretch City (rooftop chase)
+An original first-person rooftop chase in the `stretch-city` folder: use your stretchy arms to zip between drones, slingshot over huge gaps and rescue 36 cats while the Grump Gang chases you. 12 levels plus an endless run.
+
+**Play:** open `stretch-city/index.html` in a browser, or visit `/rollabout/stretch-city/` on the GitHub Pages site if it's enabled.
+
+**Credits:** By Isaac Krebs and Claude Opus 5.6
