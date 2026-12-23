@@ -70,3 +70,17 @@ An original third-person swinging game in the `vine-time` folder: you're a baby 
 **Play:** open `vine-time/index.html` in a browser, or visit `/rollabout/vine-time/` on the GitHub Pages site if it's enabled.
 
 **Credits:** By Isaac Krebs and Claude Opus 5.6
+
+## Cat Burglar (stealth)
+An original stealth game in the `cat-burglar` folder: you break into places to give people cats. Dodge flashlights, cameras and lasers, pet the cat so it doesn't meow, borrow guard uniforms, and if you get busted, play as the cat and break yourself out. 10 jobs plus endless random ones.
+
+**Play:** open `cat-burglar/index.html` in a browser, or visit `/rollabout/cat-burglar/` on the GitHub Pages site if it's enabled.
+
+**Credits:** By Isaac Krebs and Claude Opus 5.6
+
+## Jelly Jail (ragdoll prison sandbox)
+An original wobbly ragdoll sandbox in the `jelly-jail` folder: survive the daily schedule on Wobble Rock, fight, take over a gang, escape four different ways (or serve your time), then take jobs, drive cars and pull off heists in the city of Crumbton. Single player.
+
+**Play:** open `jelly-jail/index.html` in a browser, or visit `/rollabout/jelly-jail/` on the GitHub Pages site if it's enabled.
+
+**Credits:** By Isaac Krebs and Claude Opus 5.6
