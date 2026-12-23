@@ -265,5 +265,5 @@ export function run(update,after){let last=0,acc=0,fr=0,slow=0;const one=dt=>{le
  const draw=()=>{sky.position.copy(cam.position);renderer.render(scene,cam);after&&after()};
  window.__t={step(n=1,dt=1/60){for(let i=0;i<n;i++)one(dt)},draw,inp,game,fx,cam,scene,renderer,arms};
  if(TEST){one(1/60);draw();return}
- const loop=t=>{requestAnimationFrame(loop);const raw=(t-last)/1000,dt=Math.min(.045,raw||.016);last=t;one(dt);draw();
+ const loop=t=>{requestAnimationFrame(loop);const raw=(t-last)/1000,dt=Math.min(.09,raw||.016);last=t;one(dt);draw();
   if(game.state==='play'&&raw<.5){acc+=raw;if(++fr>=90){if(acc/fr>1/42&&++slow>1){slow=0;if(pr>.8){pr=Math.max(.75,pr*.8);resize()}else if(renderer.shadowMap.enabled){renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material)[].concat(o.material).forEach(m=>m.needsUpdate=true)})}}else if(acc/fr<=1/42)slow=0;fr=acc=0}}};requestAnimationFrame(loop)}
