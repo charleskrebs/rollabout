@@ -91,3 +91,10 @@ An original evolution game in the `mega-mutant` folder: start as a loose bit of 
 **Play:** open `mega-mutant/index.html` in a browser, or visit `/rollabout/mega-mutant/` on the GitHub Pages site if it's enabled.
 
 **Credits:** By Isaac Krebs and Claude Opus 5.6
+
+## Giant Oops (giant boss battles)
+An original boss-battle game in the `giant-oops` folder: a tiny chef with a frying pan against 6 giants. Normal hits do nothing, so you have to make each giant's 3 attacks backfire on them. Boss Rush unlocks after beating all 6.
+
+**Play:** open `giant-oops/index.html` in a browser, or visit `/rollabout/giant-oops/` on the GitHub Pages site if it's enabled.
+
+**Credits:** By Isaac Krebs and Claude Opus 5.6
