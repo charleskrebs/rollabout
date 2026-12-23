@@ -63,3 +63,10 @@ An original first-person rooftop chase in the `stretch-city` folder: use your st
 **Play:** open `stretch-city/index.html` in a browser, or visit `/rollabout/stretch-city/` on the GitHub Pages site if it's enabled.
 
 **Credits:** By Isaac Krebs and Claude Opus 5.6
+
+## Vine Time (two-handed swinging)
+An original third-person swinging game in the `vine-time` folder: you're a baby gorilla and each hand is its own button. Swing left, right, left, right through jungle, temple and volcano, outrun bees, a boulder and lava, and ride a giant eagle. 12 levels, 36 golden bananas and an endless jungle.
+
+**Play:** open `vine-time/index.html` in a browser, or visit `/rollabout/vine-time/` on the GitHub Pages site if it's enabled.
+
+**Credits:** By Isaac Krebs and Claude Opus 5.6
