@@ -100,7 +100,7 @@ An original boss-battle game in the `giant-oops` folder: a tiny chef with a fryi
 **Credits:** By Isaac Krebs and Claude Opus 5.6
 
 ## Bonk Ballers (anime-style ball battles)
-An original ball battle game in the `bonk-ballers` folder: aim and launch your ball, dash off walls to power up your hits, mash through clashes and fire off anime-style supers. Beat a ball and you keep it. 30 original balls (20 won in Adventure across 5 worlds, 6 made in the Fusion Lab, 1 secret Ladder reward and 3 starters), plus an endless Ladder and 2 players on one keyboard.
+An original ball battle game in the `bonk-ballers` folder: aim and launch your ball, dash off walls to power up your hits, mash through clashes and fire off anime-style supers. Beat a ball and you keep it. 31 original balls (20 won in Adventure across 5 worlds, 6 made in the Fusion Lab, 2 secret rewards and 3 starters), plus an endless Ladder and 2 players on one keyboard.
 
 **Play:** open `bonk-ballers/index.html` in a browser, or visit `/rollabout/bonk-ballers/` on the GitHub Pages site if it's enabled.
 
